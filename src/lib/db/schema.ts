@@ -225,23 +225,36 @@ export const schema = [
    where not exists (select 1 from cities)`,
   // Single values the administrator sets, by key: 'price_range' holds the ends of the price
   // slider in the filters as {"min": 0, "max": 500}.
-  // 'listing_fee' holds what a listing past the free ones costs, which the administrator edits
-  // in "Плащания".
+  // 'listing_fee' holds what a listing past the free ones costs, and 'bank_details' the account
+  // it is paid to, both of which the administrator edits in "Плащания".
   `create table if not exists settings (
     key text primary key,
     value jsonb not null
   )`,
-  // The card payments for listings past the free ones, from when they were paid through Stripe.
-  // Listings are now paid by bank transfer and added by the administrator, so nothing is written
-  // here any more; the table is kept for the payments already made.
-  `create table if not exists payments (
-    id text primary key,
+  // The card payments from when the site took payments by card, no longer used.
+  `drop table if exists payments`,
+  // Bank transfers for listings past the free ones, one row per transfer a seller was asked for.
+  // `reference` is the code the seller writes in the transfer's description, by which the
+  // administrator tells whose transfer it is. `status` is 'pending' while the seller has only been
+  // shown the account, 'claimed' once they say they have paid (and may publish the listing),
+  // then 'paid' or 'unpaid' as the administrator finds it in the bank. `listing_id` is the
+  // listing it paid for, hidden again if the money never comes (see src/lib/payments/bankTransfer.ts).
+  `create table if not exists bank_payments (
+    id uuid primary key default gen_random_uuid(),
     user_id uuid references users (id) on delete set null,
     username text not null,
+    reference text not null unique,
     amount numeric(10, 2) not null,
-    created_at timestamptz not null default now()
+    status text not null default 'pending',
+    listing_id uuid references listings (id) on delete set null,
+    created_at timestamptz not null default now(),
+    claimed_at timestamptz,
+    decided_at timestamptz
   )`,
-  `create index if not exists payments_created_at_idx on payments (created_at desc)`,
+  `create index if not exists bank_payments_status_idx on bank_payments (status, created_at desc)`,
+  `create index if not exists bank_payments_user_id_idx on bank_payments (user_id)`,
+  // A seller has at most one transfer that is said to be paid but not yet checked.
+  `create unique index if not exists bank_payments_one_claimed on bank_payments (user_id) where status = 'claimed'`,
   // Reports sent with the "Докладвай" button on a listing's page, for the administrator. The
   // listing's title and number are written down too, so a report still says what it was about
   // after the listing, its seller or the reporter is deleted (see src/lib/reports).

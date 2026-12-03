@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { formatPrice } from "@/lib/format";
 import { createListing } from "@/lib/listings";
+import { attachListing } from "@/lib/payments/bankTransfer";
 import { canCreateListing, getListingFee, spendPaidListing } from "@/lib/payments/canCreateListing";
 
 // Publishes a listing. Its photos were uploaded beforehand through /api/listings/images and arrive
@@ -35,8 +36,9 @@ export async function POST(request: Request) {
     if (!result.ok) {
       return Response.json({ message: "Провери отбелязаните полета.", errors: result.errors }, { status: 400 });
     }
-    // A listing past the free ones uses up one of those the seller paid for.
-    if (allowance.paid) await spendPaidListing(user.id);
+    // A listing past the free ones uses up one of those the seller paid for, and is written down
+    // with the transfer, so that it can be hidden if the money never comes.
+    if (allowance.paid) await Promise.all([spendPaidListing(user.id), attachListing(user.id, result.id)]);
     return Response.json({ id: result.id }, { status: 201 });
   } catch (error) {
     console.error("Listing could not be saved", error);

@@ -68,6 +68,7 @@ export default function BankDetailsForm({ details }: { details: BankDetails }) {
       <div className="grid gap-4 sm:grid-cols-2">
         {input("recipient", "Получател", { maxLength: BANK_LIMITS.recipient, placeholder: "Име или фирма" })}
         {input("iban", "IBAN", { maxLength: 42, placeholder: "BG00 XXXX 0000 0000 0000 00", autoCapitalize: "characters" })}
+        {input("bic", "BIC", { maxLength: 11, placeholder: "8 или 11 знака", autoCapitalize: "characters" })}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

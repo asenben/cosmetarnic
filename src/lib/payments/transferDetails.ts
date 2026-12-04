@@ -7,6 +7,7 @@ import { getListingFee } from "@/lib/payments/canCreateListing";
 const rows = (bank: BankDetails, amount: number, reference: string) => [
   { label: "Получател", value: bank.recipient },
   { label: "IBAN", value: formatIban(bank.iban), copy: bank.iban },
+  ...(bank.bic ? [{ label: "BIC", value: bank.bic, copy: bank.bic }] : []),
   { label: "Сума", value: formatPrice(amount), copy: amount.toFixed(2) },
   { label: "Основание", value: reference, highlight: true },
 ];

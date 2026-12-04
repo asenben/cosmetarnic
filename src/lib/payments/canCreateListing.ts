@@ -11,9 +11,8 @@ export type ListingFee = {
   freeListings: number;
   // What one listing past the free ones costs, in euro.
   price: number;
-  // The heading and the text of the window the seller is shown.
+  // The heading of the window the seller is shown.
   title: string;
-  description: string;
 };
 
 export const DEFAULT_FEE: ListingFee = {
@@ -21,10 +20,9 @@ export const DEFAULT_FEE: ListingFee = {
   freeListings: 3,
   price: 0.8,
   title: "Платена обява",
-  description: "Първите ти обяви са безплатни. Всяка следваща се заплаща, преди да бъде качена.",
 };
 
-export const FEE_LIMITS = { freeListings: 1000, price: 1000, title: 60, description: 600, credits: 1000 };
+export const FEE_LIMITS = { freeListings: 1000, price: 1000, title: 60, credits: 1000 };
 
 // The least a paid listing can cost, in euro.
 export const PRICE_MIN = 0.01;
@@ -40,7 +38,6 @@ export const getListingFee = cache(async (): Promise<ListingFee> => {
     freeListings: stored.freeListings ?? DEFAULT_FEE.freeListings,
     price: stored.price ?? DEFAULT_FEE.price,
     title: stored.title ?? DEFAULT_FEE.title,
-    description: stored.description ?? DEFAULT_FEE.description,
   };
 });
 
@@ -55,7 +52,6 @@ export async function setListingFee(input: Record<string, unknown>): Promise<Fee
   const freeListings = number(input.freeListings);
   const price = Math.round(number(input.price) * 100) / 100;
   const title = text(input.title);
-  const description = text(input.description);
 
   const errors: FeeErrors = {};
   if (!Number.isInteger(freeListings) || freeListings < 0 || freeListings > FEE_LIMITS.freeListings) {
@@ -67,10 +63,9 @@ export async function setListingFee(input: Record<string, unknown>): Promise<Fee
   if (title.length < 2 || title.length > FEE_LIMITS.title) {
     errors.title = `Заглавието трябва да е от 2 до ${FEE_LIMITS.title} знака.`;
   }
-  if (description.length > FEE_LIMITS.description) errors.description = `Най-много ${FEE_LIMITS.description} знака.`;
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-  const fee: ListingFee = { enabled: input.enabled === true, freeListings, price, title, description };
+  const fee: ListingFee = { enabled: input.enabled === true, freeListings, price, title };
   await sql`
     insert into settings (key, value) values ('listing_fee', ${JSON.stringify(fee)}::jsonb)
     on conflict (key) do update set value = excluded.value`;

@@ -9,7 +9,7 @@ const field =
   "w-full rounded-xl border border-black/10 bg-white px-3.5 text-sm text-brand-ink transition-colors outline-none placeholder:text-brand-ink/40 focus:border-brand-rose aria-invalid:border-red-500";
 
 // The form in "Плащания" where the administrator sets the paid listings: whether the limit is on,
-// how many listings are free, what each one after them costs, and what the seller is told. The
+// how many listings are free, what each one after them costs, and the heading of the window. The
 // payment itself is made by bank transfer (see BankDetailsForm).
 export default function UpgradePlanForm({ fee }: { fee: ListingFee }) {
   const router = useRouter();
@@ -98,18 +98,6 @@ export default function UpgradePlanForm({ fee }: { fee: ListingFee }) {
       <label className="block">
         {label("Заглавие", errors.title)}
         <input name="title" defaultValue={fee.title} maxLength={60} aria-invalid={Boolean(errors.title)} className={`${field} h-11`} />
-      </label>
-
-      <label className="block">
-        {label("Описание", errors.description)}
-        <textarea
-          name="description"
-          rows={4}
-          defaultValue={fee.description}
-          maxLength={600}
-          aria-invalid={Boolean(errors.description)}
-          className={`${field} resize-y py-2.5 leading-6`}
-        />
       </label>
 
       <div className="flex flex-wrap items-center gap-3">

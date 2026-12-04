@@ -1,16 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Landmark, Wallet } from "lucide-react";
 import AuthModal from "@/components/auth/AuthModal";
 import BankTransferDetails, { type Transfer } from "@/components/payments/BankTransferDetails";
-import { formatPrice } from "@/lib/format";
 
 type PaymentModalProps = {
-  // The paid listing as the administrator set it in "Плащания".
-  fee: { title: string; description: string; price: number };
+  // The paid listing as the administrator set it in "Плащания"; its title names the window for
+  // screen readers.
+  fee: { title: string };
   // How many listings are free.
   limit: number;
   // The account and the seller's code for the transfer (see src/lib/payments/transferDetails.ts).
@@ -21,9 +19,10 @@ type PaymentModalProps = {
 };
 
 // Slides up over the "Добави обява" page, like the form for signing in, when a seller who has
-// used up the free listings starts one more: it says what that listing costs and gives the bank
-// account and the code to pay with. Once the seller says the transfer is made, the window closes
-// and the listing can be published; the administrator checks the transfer later.
+// used up the free listings starts one more: it says why, and gives the bank account, the amount
+// and the code to pay with, and little else, so that it fits without scrolling. Once the seller
+// says the transfer is made, the window closes and the listing can be published; the
+// administrator checks the transfer later.
 // Closing it leads to the seller's listings, since the new one cannot be published yet.
 export default function PaymentModal({ fee, limit, transfer, onClosed }: PaymentModalProps) {
   const router = useRouter();
@@ -43,46 +42,16 @@ export default function PaymentModal({ fee, limit, transfer, onClosed }: Payment
 
   return (
     <AuthModal open={open} onClose={close} label={fee.title}>
-      <div className="text-center">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-rose/10 text-brand-rose">
-          <Wallet className="size-7" aria-hidden />
-        </span>
-        <h2 className="mt-4 text-xl font-bold text-brand-ink">{fee.title}</h2>
-        <p className="mt-2 text-sm leading-6 text-brand-ink/60">
-          Вече имаш {limit} безплатни {limit === 1 ? "обява" : "обяви"}. За да качиш следващата, тя трябва да бъде
-          заплатена.
-        </p>
-      </div>
-
-      <div className="mt-5 border-y border-black/5 py-5 text-center">
-        <p className="text-4xl font-bold tracking-tight text-brand-rose">{formatPrice(fee.price)}</p>
-        <p className="mt-1 text-sm text-brand-ink/60">за една обява</p>
-      </div>
-
-      {fee.description && (
-        <p className="mt-4 text-sm leading-6 wrap-anywhere whitespace-pre-line text-brand-ink/80">{fee.description}</p>
-      )}
-
-      <section className="mt-5">
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-brand-ink">
-          <Landmark className="size-4.5 text-brand-rose" aria-hidden />
-          Плащане с банков превод
-        </h3>
-        <BankTransferDetails transfer={transfer} />
-      </section>
-
-      <Link
-        href="/profile/listings"
-        onClick={(event) => {
-          // In the preview the link only closes the window.
-          if (!onClosed) return;
-          event.preventDefault();
-          close();
-        }}
-        className="mt-2 flex h-11 items-center justify-center rounded-xl text-sm font-semibold text-brand-ink/60 transition-colors hover:text-brand-rose"
-      >
-        Към моите обяви
-      </Link>
+      {/* The same look as the "Вход" heading of the sign-in window (AuthHeader): thin spaced
+          capitals. Its sides are a little narrower, still clear of the close button, so that it
+          stays on one line. */}
+      <h2 className="px-8 text-center text-2xl font-normal tracking-[0.12em] whitespace-nowrap text-brand-rose uppercase">
+        Банков превод
+      </h2>
+      <p className="mt-4 mb-4 text-center text-xs leading-5 text-brand-ink/60">
+        Използва безплатните си {limit} {limit === 1 ? "обява" : "обяви"}. За да качиш още, плати следващата.
+      </p>
+      <BankTransferDetails transfer={transfer} limit={limit} />
     </AuthModal>
   );
 }

@@ -44,12 +44,12 @@ export default async function AdminPayments() {
         <h1 className="text-2xl font-bold text-brand-ink sm:text-3xl">Плащания</h1>
         <p className="mt-1 text-sm text-brand-ink/60">
           Платени обяви. Когато продавач има толкова обяви, колкото са безплатните, и започне да качва следващата,
-          вижда прозорец с това описание и цената, която плаща по банков път.
+          вижда прозорец с цената и банковата сметка, по която да я плати.
         </p>
         <UpgradePlanForm fee={fee} />
         <PaymentPreview
+          fee={{ title: fee.title }}
           limit={fee.freeListings}
-          fee={{ title: fee.title, description: fee.description, price: fee.price }}
           transfer={preview}
         />
       </section>

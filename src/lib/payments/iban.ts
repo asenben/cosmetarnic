@@ -7,13 +7,11 @@ export type BankDetails = {
   recipient: string;
   // Without spaces, in capitals: "BG80BNBG96611020345678".
   iban: string;
-  bank: string;
-  bic: string;
 };
 
-export const EMPTY_BANK_DETAILS: BankDetails = { recipient: "", iban: "", bank: "", bic: "" };
+export const EMPTY_BANK_DETAILS: BankDetails = { recipient: "", iban: "" };
 
-export const BANK_LIMITS = { recipient: 70, bank: 70 };
+export const BANK_LIMITS = { recipient: 70 };
 
 export type BankErrors = Partial<Record<keyof BankDetails, string>>;
 

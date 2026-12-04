@@ -50,8 +50,8 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
         {/* A seller who has used up the free listings is shown what the next one costs instead. */}
         {transfer && (
           <PaymentModal
+            fee={{ title: fee.title }}
             limit={allowance.limit}
-            fee={{ title: fee.title, description: fee.description, price: fee.price }}
             transfer={transfer}
           />
         )}

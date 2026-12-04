@@ -24,7 +24,8 @@ export type Transfer =
 
 // The account and the code to pay with, each with a button that copies it, and the "Платих"
 // button. Once pressed, the window closes and the seller can publish the listing.
-export default function BankTransferDetails({ transfer }: { transfer: Transfer }) {
+// `limit` is how many listings are free, for the line under the button.
+export default function BankTransferDetails({ transfer, limit }: { transfer: Transfer; limit: number }) {
   const router = useRouter();
   const [copied, setCopied] = useState<string>();
   const [sending, setSending] = useState(false);
@@ -80,65 +81,64 @@ export default function BankTransferDetails({ transfer }: { transfer: Transfer }
 
   return (
     <div>
-      <p className="text-sm leading-6 text-brand-ink/80">
-        Направи банков превод със следните данни. Задължително напиши кода в полето „Основание“ – по него
-        разпознаваме плащането ти.
-      </p>
-
-      <dl className="mt-4 divide-y divide-black/5 rounded-xl border border-black/5">
+      {/* One line per detail: what it is on the left, the value on the right. Only what is typed
+          into the bank's form by hand (the IBAN, the amount and the code) has a copy button. */}
+      <dl className="divide-y divide-black/5 rounded-xl border border-black/5 text-sm">
         {rows.map(({ label, value, copy: text, highlight }) => (
           <div
             key={label}
-            className={`flex items-center justify-between gap-3 px-3.5 py-2.5 ${highlight ? "bg-brand-rose/5" : ""}`}
+            className={`flex min-h-10 items-center justify-between gap-3 py-1 pr-1 pl-3 ${highlight ? "bg-brand-rose/5" : ""}`}
           >
-            <div className="min-w-0">
-              <dt className="text-xs text-brand-ink/60">{label}</dt>
-              <dd
-                className={`mt-0.5 font-semibold wrap-anywhere text-brand-ink ${highlight ? "font-mono text-lg tracking-wider text-brand-rose" : "text-sm"}`}
+            <dt className="shrink-0 text-brand-ink/60">{label}</dt>
+            <dd className="flex min-w-0 items-center gap-0.5 text-right">
+              <span
+                className={`font-semibold wrap-anywhere ${highlight ? "font-mono tracking-wider text-brand-rose" : "text-brand-ink"}`}
               >
                 {value}
-              </dd>
-            </div>
-            <button
-              type="button"
-              onClick={() => copy(label, text ?? value)}
-              aria-label={`Копирай ${label}`}
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-brand-ink/50 transition-colors hover:bg-brand-rose/10 hover:text-brand-rose"
-            >
-              {copied === label ? (
-                <Check className="size-4 text-emerald-600" aria-hidden />
+              </span>
+              {text !== undefined || highlight ? (
+                <button
+                  type="button"
+                  onClick={() => copy(label, text ?? value)}
+                  aria-label={`Копирай ${label}`}
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-brand-ink/50 transition-colors hover:bg-brand-rose/10 hover:text-brand-rose"
+                >
+                  {copied === label ? (
+                    <Check className="size-3.5 text-emerald-600" aria-hidden />
+                  ) : (
+                    <Copy className="size-3.5" aria-hidden />
+                  )}
+                </button>
               ) : (
-                <Copy className="size-4" aria-hidden />
+                // Keeps the values in line with those that have a button.
+                <span className="size-2 shrink-0" aria-hidden />
               )}
-            </button>
+            </dd>
           </div>
         ))}
       </dl>
+      <p className="mt-2 text-xs leading-5 text-brand-ink/60">
+        Напиши кода в полето „Основание“ на превода – по него разпознаваме плащането ти.
+      </p>
 
-      <div className="mt-5 space-y-2">
-        <button
-          type="button"
-          disabled={sending}
-          onClick={claim}
-          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-rose text-sm font-semibold text-white transition-colors hover:bg-brand disabled:cursor-default disabled:opacity-70"
-        >
-          <CircleCheck className="size-4" aria-hidden />
-          {sending ? "Изпращане…" : "Платих"}
-        </button>
-        {error && (
-          <p role="alert" className="text-center text-xs text-red-600">
-            {error}
-          </p>
-        )}
-        <p className="text-center text-xs leading-5 text-brand-ink/60">
-          Натисни, след като направиш превода. Ще можеш да качиш обявата веднага, а ние ще проверим превода.
+      <button
+        type="button"
+        disabled={sending}
+        onClick={claim}
+        className="mt-4 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-rose text-sm font-semibold text-white transition-colors hover:bg-brand disabled:cursor-default disabled:opacity-70"
+      >
+        <CircleCheck className="size-4" aria-hidden />
+        {sending ? "Изпращане…" : "Преведи"}
+      </button>
+      {error && (
+        <p role="alert" className="mt-2 text-center text-xs text-red-600">
+          {error}
         </p>
-      </div>
-
-      <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-zinc-50 p-3.5 text-xs leading-5 text-brand-ink/70">
-        <ShieldCheck className="size-4 shrink-0 text-emerald-600" aria-hidden />
-        Плащаш с обикновен банков превод от своята банка. Сайтът няма достъп до сметката ти и не може да тегли пари
-        от нея.
+      )}
+      {/* The shield sits in the line, before the first word, rather than beside the whole text. */}
+      <p className="mt-2 text-center text-xs leading-5 text-brand-ink/50">
+        <ShieldCheck className="mr-1 inline-block size-3.5 -translate-y-px align-middle text-emerald-600" aria-hidden />
+        Еднократно плащане за всяка нова обява след края на безплатния лимит {limit}/{limit}
       </p>
     </div>
   );

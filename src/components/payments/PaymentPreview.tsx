@@ -6,7 +6,7 @@ import type { Transfer } from "@/components/payments/BankTransferDetails";
 import PaymentModal from "@/components/payments/PaymentModal";
 
 type PaymentPreviewProps = {
-  fee: { title: string; description: string; price: number };
+  fee: { title: string };
   limit: number;
   // The account as it is saved now, with a made-up code.
   transfer: Transfer;

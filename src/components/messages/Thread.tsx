@@ -9,16 +9,18 @@ import {
   type KeyboardEvent,
   type SubmitEvent,
 } from "react";
-import { Check, Send } from "lucide-react";
+import { Check, Pencil, Send, X } from "lucide-react";
 
 // A message as the page shows it. `sentAt` is the time as text the server can also produce, so
-// both render the same. `readAt`, in the same form, is when the other person saw it, if they have.
+// both render the same. `readAt`, in the same form, is when the other person saw it, if they have,
+// and `editedAt` when its sender last changed its text, if they have.
 export type ThreadMessage = {
   id: string;
   body: string;
   mine: boolean;
   sentAt: string;
   readAt: string | null;
+  editedAt: string | null;
 };
 
 // How often the open conversation asks for new messages.
@@ -63,13 +65,17 @@ type ThreadProps = { conversationId: string; initialMessages: ThreadMessage[] };
 
 // The messages of one conversation with the box for writing a new one. New messages from the
 // other person appear on their own every few seconds, and so do the ticks on the user's own: one
-// grey tick once a message is sent, two pink ones once the other person has seen it.
+// grey tick once a message is sent, two pink ones once the other person has seen it. The user's own
+// messages can be changed: the pencil beside one puts its text in the box, to be saved again.
 export default function Thread({ conversationId, initialMessages }: ThreadProps) {
   const [messages, setMessages] = useState(initialMessages);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
+  // The message whose text is in the box to be changed, if one is.
+  const [editing, setEditing] = useState<ThreadMessage>();
   const listRef = useRef<HTMLOListElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
   const now = useSyncExternalStore(subscribeToClock, clockNow, () => null);
   // As in Instagram, how long ago it was seen is written under the user's last message only.
   const lastMine = messages.findLast(({ mine }) => mine);
@@ -99,26 +105,52 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
     if (list) list.scrollTop = list.scrollHeight;
   }, [total]);
 
+  const startEditing = (message: ThreadMessage) => {
+    setEditing(message);
+    setText(message.body);
+    setError(undefined);
+    // The cursor goes to the end of the text, ready to change it.
+    requestAnimationFrame(() => {
+      const box = boxRef.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    });
+  };
+
+  const stopEditing = () => {
+    setEditing(undefined);
+    setText("");
+    setError(undefined);
+  };
+
+  // Sends the text in the box as a new message, or saves it as the new text of the one being edited.
   const send = async () => {
     const body = text.trim();
     if (!body || sending) return;
+    if (editing && body === editing.body.trim()) return stopEditing();
     setSending(true);
     setError(undefined);
     try {
       const response = await fetch(`/api/conversations/${conversationId}`, {
-        method: "POST",
+        method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body }),
+        body: JSON.stringify(editing ? { messageId: editing.id, body } : { body }),
       });
       const result = await response.json();
       if (response.ok) {
         setMessages(result.messages);
         setText("");
+        setEditing(undefined);
       } else {
         setError(result.message);
       }
     } catch {
-      setError("Не успяхме да изпратим съобщението. Провери връзката си и опитай отново.");
+      setError(
+        editing
+          ? "Не успяхме да запазим промяната. Провери връзката си и опитай отново."
+          : "Не успяхме да изпратим съобщението. Провери връзката си и опитай отново.",
+      );
     }
     setSending(false);
   };
@@ -128,8 +160,13 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
     send();
   };
 
-  // Enter sends; Shift+Enter starts a new line.
+  // Enter sends (or saves the change); Shift+Enter starts a new line; Esc stops editing.
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Escape" && editing) {
+      event.preventDefault();
+      stopEditing();
+      return;
+    }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       send();
@@ -150,7 +187,8 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
             Все още няма съобщения. Напиши първото отдолу.
           </li>
         )}
-        {messages.map(({ id, body, mine, sentAt, readAt }, index) => {
+        {messages.map((message, index) => {
+          const { id, body, mine, sentAt, readAt, editedAt } = message;
           // A new day starts with its date in the middle, above its first message.
           const day = dayFormat.format(new Date(sentAt));
           const newDay = index === 0 || day !== dayFormat.format(new Date(messages[index - 1].sentAt));
@@ -162,7 +200,7 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
                 </li>
               )}
               <li
-                className={`flex max-w-[85%] min-w-0 flex-col sm:max-w-[75%] ${mine ? "items-end self-end" : "items-start self-start"}`}
+                className={`group flex max-w-[85%] min-w-0 flex-col sm:max-w-[75%] ${mine ? "items-end self-end" : "items-start self-start"}`}
               >
                 {/* A long word or an address with no spaces is broken wherever it has to be, so the
                 bubble never grows wider than the conversation. */}
@@ -177,6 +215,22 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
                   {body}
                 </p>
                 <span className="mt-1 flex items-center gap-1 px-1 text-[0.6875rem] text-brand-ink/50">
+                  {/* The pencil for changing one's own message: always there on phones, and on a
+                      computer once the pointer is over the message. */}
+                  {mine && (
+                    <button
+                      type="button"
+                      onClick={() => startEditing(message)}
+                      aria-label="Редактирай съобщението"
+                      title="Редактирай"
+                      className={`-my-1 flex size-6 cursor-pointer items-center justify-center rounded-full transition hover:bg-brand-rose/10 hover:text-brand-rose focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${
+                        editing?.id === id ? "text-brand-rose sm:opacity-100" : ""
+                      }`}
+                    >
+                      <Pencil className="size-3" aria-hidden />
+                    </button>
+                  )}
+                  {editedAt && <span>редактирано ·</span>}
                   <time dateTime={sentAt}>{timeFormat.format(new Date(sentAt))}</time>
                   {mine &&
                     (readAt ? (
@@ -202,15 +256,33 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
         })}
       </ol>
 
-      <form onSubmit={onSubmit} className="mt-3 flex items-end gap-2">
+      {editing && (
+        <div className="mt-3 flex items-center gap-2 rounded-xl bg-brand-rose/5 py-1.5 pr-1.5 pl-3 text-xs">
+          <Pencil className="size-3.5 shrink-0 text-brand-rose" aria-hidden />
+          <p className="min-w-0 flex-1 truncate text-brand-ink/70">
+            <span className="font-semibold text-brand-ink">Редактиране:</span> {editing.body}
+          </p>
+          <button
+            type="button"
+            onClick={stopEditing}
+            aria-label="Откажи редактирането"
+            title="Отказ (Esc)"
+            className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-brand-ink/60 transition-colors hover:bg-brand-rose/10 hover:text-brand-rose"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+      )}
+      <form onSubmit={onSubmit} className={`${editing ? "mt-2" : "mt-3"} flex items-end gap-2`}>
         <textarea
+          ref={boxRef}
           value={text}
           onChange={(event) => {
             setText(event.target.value);
             setError(undefined);
           }}
           onKeyDown={onKeyDown}
-          aria-label="Ново съобщение"
+          aria-label={editing ? "Нов текст на съобщението" : "Ново съобщение"}
           rows={1}
           maxLength={MESSAGE_MAX}
           placeholder="Напиши съобщение..."
@@ -219,13 +291,17 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
         <button
           type="submit"
           disabled={sending || !text.trim()}
-          aria-label="Изпрати"
+          aria-label={editing ? "Запази" : "Изпрати"}
           className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-rose text-sm sm:w-auto sm:px-5 font-semibold text-white transition-colors hover:bg-brand disabled:cursor-default disabled:opacity-50 disabled:hover:bg-brand-rose"
         >
-          {/* The paper plane's shape leans to the top right, so it is nudged to look centred. */}
-          <Send className="size-4.5 -translate-x-px translate-y-px sm:size-4" aria-hidden />
-          {/* On phones the paper plane alone, to leave the room to the text. */}
-          <span className="hidden sm:inline">Изпрати</span>
+          {editing ? (
+            <Check className="size-4.5 sm:size-4" strokeWidth={2.5} aria-hidden />
+          ) : (
+            // The paper plane's shape leans to the top right, so it is nudged to look centred.
+            <Send className="size-4.5 -translate-x-px translate-y-px sm:size-4" aria-hidden />
+          )}
+          {/* On phones the icon alone, to leave the room to the text. */}
+          <span className="hidden sm:inline">{editing ? "Запази" : "Изпрати"}</span>
         </button>
       </form>
       {error && (

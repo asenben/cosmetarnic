@@ -72,7 +72,7 @@ export default async function AdminConversationPage({ params }: PageProps<"/admi
       </dl>
 
       <ol aria-label="Съобщения" className="mt-4 flex flex-col gap-3 rounded-xl bg-zinc-50 p-3 sm:p-4">
-        {messages.map(({ id, body, senderId, sentAt, readAt }) => {
+        {messages.map(({ id, body, senderId, sentAt, readAt, editedAt }) => {
           // The one who wrote first is on the left, the other on the right, as each of them
           // would see the other.
           const fromStarter = senderId === starter.id;
@@ -90,6 +90,7 @@ export default async function AdminConversationPage({ params }: PageProps<"/admi
               </p>
               <span className="mt-1 px-1 text-[0.6875rem] text-brand-ink/50">
                 <time dateTime={sentAt.toISOString()}>{timeFormat.format(sentAt)}</time>
+                {editedAt && " · редактирано"}
                 {" · "}
                 {readAt ? "прочетено" : "непрочетено"}
               </span>

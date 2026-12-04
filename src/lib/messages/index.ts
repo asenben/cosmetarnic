@@ -32,6 +32,8 @@ export type Message = {
   sentAt: Date;
   // When the person it was sent to opened the conversation after it came; null until then.
   readAt: Date | null;
+  // When the sender last changed its text; null if never.
+  editedAt: Date | null;
 };
 
 const toSummary = (row: Record<string, unknown>): ConversationSummary => {
@@ -131,7 +133,8 @@ export async function openConversation(userId: string, id: string) {
     update messages set read_at = now()
     where conversation_id = ${id} and sender_id <> ${userId} and read_at is null`;
   const messages = await sql`
-    select id, body, sender_id, created_at, read_at from messages where conversation_id = ${id} order by created_at`;
+    select id, body, sender_id, created_at, read_at, edited_at from messages
+    where conversation_id = ${id} order by created_at`;
 
   return {
     conversation: toSummary(row),
@@ -142,6 +145,7 @@ export async function openConversation(userId: string, id: string) {
         mine: message.sender_id === userId,
         sentAt: new Date(message.created_at),
         readAt: message.read_at ? new Date(message.read_at) : null,
+        editedAt: message.edited_at ? new Date(message.edited_at) : null,
       }),
     ),
   };
@@ -164,6 +168,27 @@ export async function sendMessage(userId: string, conversationId: string, input:
   await sql`insert into messages (conversation_id, sender_id, body) values (${conversationId}, ${userId}, ${body})`;
   await sql`update conversations set last_message_at = now() where id = ${conversationId}`;
   return { ok: true };
+}
+
+// Changes the text of one of the user's own messages in the conversation; null when there is no
+// such message of theirs. The message keeps its place and time, and is marked as edited.
+export async function editMessage(
+  userId: string,
+  conversationId: string,
+  messageId: unknown,
+  input: unknown,
+): Promise<SendResult> {
+  if (!ID_PATTERN.test(conversationId) || typeof messageId !== "string" || !ID_PATTERN.test(messageId)) return null;
+  const body = typeof input === "string" ? input.trim() : "";
+  if (!body) return { ok: false, message: "Съобщението не може да е празно." };
+  if (body.length > MESSAGE_MAX) return { ok: false, message: `Съобщението е по-дълго от ${MESSAGE_MAX} знака.` };
+
+  // Only a change is marked: saving the same text again leaves it as it was.
+  const changed = await sql`
+    update messages set body = ${body}, edited_at = case when body = ${body} then edited_at else now() end
+    where id = ${messageId} and conversation_id = ${conversationId} and sender_id = ${userId}
+    returning id`;
+  return changed.length > 0 ? { ok: true } : null;
 }
 
 // ---- for the administrator, who may read any conversation ----
@@ -220,7 +245,14 @@ export async function listAllConversations(userId: string | null = null) {
   return rows.map(toAdminConversation);
 }
 
-export type AdminMessage = { id: string; body: string; senderId: string; sentAt: Date; readAt: Date | null };
+export type AdminMessage = {
+  id: string;
+  body: string;
+  senderId: string;
+  sentAt: Date;
+  readAt: Date | null;
+  editedAt: Date | null;
+};
 
 // One conversation with all its messages, oldest first; null when there is none.
 export async function readConversation(id: string) {
@@ -236,7 +268,8 @@ export async function readConversation(id: string) {
   if (!row) return null;
 
   const messages = await sql`
-    select id, body, sender_id, created_at, read_at from messages where conversation_id = ${id} order by created_at`;
+    select id, body, sender_id, created_at, read_at, edited_at from messages
+    where conversation_id = ${id} order by created_at`;
   return {
     conversation: toAdminConversation({ ...row, messages: messages.length }),
     messages: messages.map(
@@ -246,6 +279,7 @@ export async function readConversation(id: string) {
         senderId: message.sender_id,
         sentAt: new Date(message.created_at),
         readAt: message.read_at ? new Date(message.read_at) : null,
+        editedAt: message.edited_at ? new Date(message.edited_at) : null,
       }),
     ),
   };

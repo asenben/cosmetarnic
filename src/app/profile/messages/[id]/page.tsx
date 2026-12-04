@@ -52,12 +52,13 @@ export default async function ConversationPage({ params }: PageProps<"/profile/m
 
       <Thread
         conversationId={conversation.id}
-        initialMessages={messages.map(({ id, body, mine, sentAt, readAt }) => ({
+        initialMessages={messages.map(({ id, body, mine, sentAt, readAt, editedAt }) => ({
           id,
           body,
           mine,
           sentAt: sentAt.toISOString(),
           readAt: readAt?.toISOString() ?? null,
+          editedAt: editedAt?.toISOString() ?? null,
         }))}
       />
     </div>

@@ -6,6 +6,8 @@ import { sql } from "@/lib/db";
 
 const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MESSAGE_MAX = 2000;
+// What stands in place of a deleted message, in the lists of conversations.
+const DELETED_TEXT = "Съобщението е изтрито";
 
 export type ConversationSummary = {
   id: string;
@@ -34,6 +36,8 @@ export type Message = {
   readAt: Date | null;
   // When the sender last changed its text; null if never.
   editedAt: Date | null;
+  // Whether the sender deleted it; its text is empty then.
+  deleted: boolean;
 };
 
 const toSummary = (row: Record<string, unknown>): ConversationSummary => {
@@ -101,7 +105,8 @@ export async function listConversations(userId: string) {
     from conversations c
     join users u on u.id = case when c.starter_id = ${userId} then c.owner_id else c.starter_id end
     join lateral (
-      select body, sender_id from messages where conversation_id = c.id order by created_at desc limit 1
+      select case when deleted_at is null then body else ${DELETED_TEXT} end as body, sender_id
+      from messages where conversation_id = c.id order by created_at desc limit 1
     ) last on true
     where c.starter_id = ${userId} or c.owner_id = ${userId}
     order by c.last_message_at desc`;
@@ -133,7 +138,7 @@ export async function openConversation(userId: string, id: string) {
     update messages set read_at = now()
     where conversation_id = ${id} and sender_id <> ${userId} and read_at is null`;
   const messages = await sql`
-    select id, body, sender_id, created_at, read_at, edited_at from messages
+    select id, body, sender_id, created_at, read_at, edited_at, deleted_at from messages
     where conversation_id = ${id} order by created_at`;
 
   return {
@@ -146,6 +151,7 @@ export async function openConversation(userId: string, id: string) {
         sentAt: new Date(message.created_at),
         readAt: message.read_at ? new Date(message.read_at) : null,
         editedAt: message.edited_at ? new Date(message.edited_at) : null,
+        deleted: message.deleted_at !== null,
       }),
     ),
   };
@@ -186,9 +192,20 @@ export async function editMessage(
   // Only a change is marked: saving the same text again leaves it as it was.
   const changed = await sql`
     update messages set body = ${body}, edited_at = case when body = ${body} then edited_at else now() end
-    where id = ${messageId} and conversation_id = ${conversationId} and sender_id = ${userId}
+    where id = ${messageId} and conversation_id = ${conversationId} and sender_id = ${userId} and deleted_at is null
     returning id`;
   return changed.length > 0 ? { ok: true } : null;
+}
+
+// Deletes one of the user's own messages in the conversation: its text is wiped for good, and both
+// see "Съобщението е изтрито" in its place. False when there is no such message of theirs.
+export async function deleteMessage(userId: string, conversationId: string, messageId: unknown) {
+  if (!ID_PATTERN.test(conversationId) || typeof messageId !== "string" || !ID_PATTERN.test(messageId)) return false;
+  const deleted = await sql`
+    update messages set body = '', deleted_at = coalesce(deleted_at, now())
+    where id = ${messageId} and conversation_id = ${conversationId} and sender_id = ${userId}
+    returning id`;
+  return deleted.length > 0;
 }
 
 // ---- for the administrator, who may read any conversation ----
@@ -238,7 +255,8 @@ export async function listAllConversations(userId: string | null = null) {
     join users s on s.id = c.starter_id
     join users o on o.id = c.owner_id
     join lateral (
-      select body from messages where conversation_id = c.id order by created_at desc limit 1
+      select case when deleted_at is null then body else ${DELETED_TEXT} end as body
+      from messages where conversation_id = c.id order by created_at desc limit 1
     ) last on true
     where ${userId}::uuid is null or c.starter_id = ${userId} or c.owner_id = ${userId}
     order by c.last_message_at desc`;
@@ -252,6 +270,7 @@ export type AdminMessage = {
   sentAt: Date;
   readAt: Date | null;
   editedAt: Date | null;
+  deleted: boolean;
 };
 
 // One conversation with all its messages, oldest first; null when there is none.
@@ -268,7 +287,7 @@ export async function readConversation(id: string) {
   if (!row) return null;
 
   const messages = await sql`
-    select id, body, sender_id, created_at, read_at, edited_at from messages
+    select id, body, sender_id, created_at, read_at, edited_at, deleted_at from messages
     where conversation_id = ${id} order by created_at`;
   return {
     conversation: toAdminConversation({ ...row, messages: messages.length }),
@@ -280,6 +299,7 @@ export async function readConversation(id: string) {
         sentAt: new Date(message.created_at),
         readAt: message.read_at ? new Date(message.read_at) : null,
         editedAt: message.edited_at ? new Date(message.edited_at) : null,
+        deleted: message.deleted_at !== null,
       }),
     ),
   };

@@ -185,6 +185,9 @@ export const schema = [
   `create index if not exists messages_conversation_id_idx on messages (conversation_id, created_at)`,
   // When the sender last changed the message's text; empty if it was never changed.
   `alter table messages add column if not exists edited_at timestamptz`,
+  // When the sender deleted the message. Its text is wiped then; the row stays, so that both see
+  // "Съобщението е изтрито" in its place.
+  `alter table messages add column if not exists deleted_at timestamptz`,
   // Set when an administrator blocks the account: it cannot sign in, and what it published is
   // not shown to anybody but administrators, until it is unblocked.
   `alter table users add column if not exists blocked_at timestamptz`,

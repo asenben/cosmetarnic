@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { editMessage, openConversation, sendMessage } from "@/lib/messages";
+import { deleteMessage, editMessage, openConversation, sendMessage } from "@/lib/messages";
 import { notifyNewMessage } from "@/lib/messages/notify";
 
 const NOT_FOUND = "Разговорът не е намерен.";
@@ -77,5 +77,27 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/con
   } catch (error) {
     console.error("Message could not be edited", error);
     return Response.json({ message: "Не успяхме да запазим промяната. Опитай отново." }, { status: 500 });
+  }
+}
+
+// Deletes one of the user's own messages, given as `{ messageId }`, and answers with the
+// conversation's messages, where it now stands as deleted.
+export async function DELETE(request: Request, { params }: RouteContext<"/api/conversations/[id]">) {
+  const user = await getCurrentUser();
+  if (!user) return Response.json({ message: "Влез в профила си." }, { status: 401 });
+
+  const body: unknown = await request.json().catch(() => null);
+  const messageId = typeof body === "object" && body !== null ? (body as Record<string, unknown>).messageId : undefined;
+
+  try {
+    const { id } = await params;
+    if (!(await deleteMessage(user.id, id, messageId))) {
+      return Response.json({ message: "Съобщението не е намерено." }, { status: 404 });
+    }
+    const opened = await openConversation(user.id, id);
+    return Response.json({ messages: opened?.messages ?? [] });
+  } catch (error) {
+    console.error("Message could not be deleted", error);
+    return Response.json({ message: "Не успяхме да изтрием съобщението. Опитай отново." }, { status: 500 });
   }
 }

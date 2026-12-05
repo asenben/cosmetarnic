@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Heart, Pencil, Plus, SearchX, Trash2 } from "lucide-react";
+import { Clock, Heart, MapPin, Pencil, Plus, SearchX, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import FiltersSidebar, { activeFilterCount } from "@/components/FiltersSidebar";
 import ProductGrid from "@/components/ProductGrid";
@@ -60,8 +60,8 @@ type RequestCardProps = {
 };
 
 // One post, as a card like a listing's: the picture, which opens the post's own page, with the
-// heart on it; under it the same rows as on a listing's card: what is wanted with the condition
-// beside it, the category where a listing has its price, then the town and the time. The
+// heart on it; under it the same rows as on a listing's card: the condition with what is wanted
+// under it, the category where a listing has its price, then the town and the time. The
 // description, the author and the way to get in touch are on the post's page.
 export function RequestCard({ request, manageable = false, onUnfavorite }: RequestCardProps) {
   const router = useRouter();
@@ -135,14 +135,17 @@ export function RequestCard({ request, manageable = false, onUnfavorite }: Reque
           aria-label={favorite ? "Премахни от любими" : "Добави в любими"}
           aria-pressed={favorite}
           onClick={toggleFavorite}
-          className="absolute right-3 bottom-3 z-10 flex size-9 cursor-pointer items-center justify-center rounded-full bg-white text-brand-ink shadow-sm transition-colors hover:text-brand-rose listview:right-1.5 listview:bottom-1.5"
+          // At the top on phones and at the bottom on wider screens, as on a listing's card.
+          className="absolute top-3 right-3 z-10 flex size-9 cursor-pointer items-center justify-center rounded-full bg-white text-brand-ink shadow-sm transition-colors hover:text-brand-rose sm:top-auto sm:bottom-3 listview:top-auto listview:right-1.5 listview:bottom-1.5"
         >
           <Heart className={`size-4.5 ${favorite ? "fill-red-800 text-red-800" : ""}`} aria-hidden />
         </button>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 listview:justify-center">
-        <div className="flex items-center justify-between gap-2 @max-[13rem]:flex-col @max-[13rem]:items-start @max-[13rem]:gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 @max-[13rem]:gap-1 @max-[13rem]:p-2.5 listview:justify-center">
+        {/* The condition with the title under it, as on a listing's card, so that a long title is
+            not cut short beside the label; in the list view, where there is room, side by side. */}
+        <div className="flex flex-col-reverse items-start gap-1 listview:flex-row listview:items-center listview:justify-between listview:gap-2">
           <h3
             title={request.title}
             className="max-w-full min-w-0 truncate text-sm font-semibold text-brand-ink listview:text-lg"
@@ -150,7 +153,7 @@ export function RequestCard({ request, manageable = false, onUnfavorite }: Reque
             {request.title}
           </h3>
           <span
-            className={`max-w-full shrink-0 truncate rounded-full px-2 py-0.5 text-xs font-medium @max-[13rem]:text-[0.6875rem] ${condition.className}`}
+            className={`max-w-full shrink-0 truncate rounded-full px-2 py-0.5 text-xs font-medium ${condition.className}`}
           >
             {condition.label}
           </span>
@@ -161,8 +164,15 @@ export function RequestCard({ request, manageable = false, onUnfavorite }: Reque
         </p>
 
         <div className="flex items-center justify-between gap-2 text-xs text-brand-ink/60 @max-[13rem]:flex-col @max-[13rem]:items-start @max-[13rem]:gap-0.5">
-          <span className="max-w-full min-w-0 truncate">{request.city}</span>
-          <span className="shrink-0">{request.postedAgo}</span>
+          {/* With a pin and a clock on phones, as on a listing's card. */}
+          <span className="flex max-w-full min-w-0 items-center gap-1 sm:gap-1.5">
+            <MapPin className="size-3.5 shrink-0 sm:hidden" aria-hidden />
+            <span className="truncate">{request.city}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <Clock className="size-3 sm:hidden" aria-hidden />
+            {request.postedAgo}
+          </span>
         </div>
 
         {/* The author's buttons, on the "Търся" page of the profile only. */}
@@ -250,6 +260,8 @@ export default function RequestBoard({ requests }: { requests: BoardRequest[] })
         label="Публикации"
         countLabel={shown.length === 1 ? "Намерена публикация" : "Намерени публикации"}
         filters={{ active: activeFilterCount(filters), onOpen: () => setFiltersOpen(true) }}
+        // Two posts across on phones, as the listings on "Продавалник", and four on wide screens.
+        gridClassName="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
         action={
           // Signed-out visitors get the login form instead.
           <Link

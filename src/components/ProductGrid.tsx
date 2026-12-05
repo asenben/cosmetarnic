@@ -161,12 +161,15 @@ export default function ProductGrid({
   children,
 }: ProductGridProps) {
   const [view, setView] = useState<View>("grid");
+  // Without the order on the right, as on the "Търся" page, the middle would leave the main button
+  // pressed against "Филтри"; it goes to the right end instead.
+  const actionAtEnd = !sort;
 
   return (
     <section aria-label={label} className="min-w-0 flex-1">
       {/* Below wide screens the main button (e.g. "Качи обява") stands in the middle, between
-          "Филтри" on the left and the order on the right. On wide screens, with the filters at the
-          side, it goes back beside the order. */}
+          "Филтри" on the left and the order on the right; without the order, at the right end. On
+          wide screens, with the filters at the side, it goes back beside the order. */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 lg:flex lg:justify-between">
         <div className="flex items-center gap-3 justify-self-start">
           {filters && (
@@ -194,9 +197,10 @@ export default function ProductGrid({
           </p>
         </div>
 
-        <div className="justify-self-center lg:ml-auto">{action}</div>
+        {!actionAtEnd && <div className="justify-self-center lg:ml-auto">{action}</div>}
 
-        <div className="flex items-center gap-2 justify-self-end sm:gap-3">
+        <div className="col-start-3 flex items-center gap-2 justify-self-end sm:gap-3">
+          {actionAtEnd && action}
           {sort && onSortChange && <SortDropdown value={sort} onChange={onSortChange} />}
 
           {/* Phones show the cards one way only. */}

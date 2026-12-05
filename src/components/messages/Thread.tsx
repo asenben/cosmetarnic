@@ -9,11 +9,12 @@ import {
   type KeyboardEvent,
   type SubmitEvent,
 } from "react";
-import { Check, Pencil, Send, X } from "lucide-react";
+import { Check, Pencil, Send, Trash2, X } from "lucide-react";
 
 // A message as the page shows it. `sentAt` is the time as text the server can also produce, so
 // both render the same. `readAt`, in the same form, is when the other person saw it, if they have,
-// and `editedAt` when its sender last changed its text, if they have.
+// and `editedAt` when its sender last changed its text, if they have. A deleted message has no text
+// and stands as "Съобщението е изтрито".
 export type ThreadMessage = {
   id: string;
   body: string;
@@ -21,6 +22,7 @@ export type ThreadMessage = {
   sentAt: string;
   readAt: string | null;
   editedAt: string | null;
+  deleted: boolean;
 };
 
 // How often the open conversation asks for new messages.
@@ -66,7 +68,8 @@ type ThreadProps = { conversationId: string; initialMessages: ThreadMessage[] };
 // The messages of one conversation with the box for writing a new one. New messages from the
 // other person appear on their own every few seconds, and so do the ticks on the user's own: one
 // grey tick once a message is sent, two pink ones once the other person has seen it. The user's own
-// messages can be changed: the pencil beside one puts its text in the box, to be saved again.
+// messages can be changed, with the pencil beside one, which puts its text in the box to be saved
+// again, or deleted, with the bin.
 export default function Thread({ conversationId, initialMessages }: ThreadProps) {
   const [messages, setMessages] = useState(initialMessages);
   const [text, setText] = useState("");
@@ -122,6 +125,27 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
     setEditing(undefined);
     setText("");
     setError(undefined);
+  };
+
+  // Deletes one of the user's own messages, once they have confirmed it.
+  const remove = async (message: ThreadMessage) => {
+    if (sending || !window.confirm("Да изтрием ли съобщението? Събеседникът ще вижда „Съобщението е изтрито“.")) return;
+    if (editing?.id === message.id) stopEditing();
+    setSending(true);
+    setError(undefined);
+    try {
+      const response = await fetch(`/api/conversations/${conversationId}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageId: message.id }),
+      });
+      const result = await response.json();
+      if (response.ok) setMessages(result.messages);
+      else setError(result.message);
+    } catch {
+      setError("Не успяхме да изтрием съобщението. Провери връзката си и опитай отново.");
+    }
+    setSending(false);
   };
 
   // Sends the text in the box as a new message, or saves it as the new text of the one being edited.
@@ -180,7 +204,7 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
         aria-label="Съобщения"
         // As tall as the screen allows, so the box for writing stays in view under it; it scrolls
         // up and down only, never sideways.
-        className="scrollbar-soft mt-4 flex h-[calc(100dvh-25rem)] max-h-[32rem] min-h-64 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl bg-zinc-50 p-3 sm:p-4"
+        className="scrollbar-soft mt-4 flex h-[calc(100dvh-25rem)] max-h-128 min-h-64 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl bg-zinc-50 p-3 sm:p-4"
       >
         {messages.length === 0 && (
           <li className="m-auto text-center text-sm text-brand-ink/60">
@@ -188,7 +212,7 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
           </li>
         )}
         {messages.map((message, index) => {
-          const { id, body, mine, sentAt, readAt, editedAt } = message;
+          const { id, body, mine, sentAt, readAt, editedAt, deleted } = message;
           // A new day starts with its date in the middle, above its first message.
           const day = dayFormat.format(new Date(sentAt));
           const newDay = index === 0 || day !== dayFormat.format(new Date(messages[index - 1].sentAt));
@@ -204,33 +228,51 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
               >
                 {/* A long word or an address with no spaces is broken wherever it has to be, so the
                 bubble never grows wider than the conversation. */}
-                <p
-                  className={`max-w-full rounded-2xl px-3.5 py-2 text-sm leading-5 wrap-anywhere whitespace-pre-line ${
-                    mine
-                      ? "rounded-br-md bg-brand-rose text-white"
-                      : "rounded-bl-md border border-black/5 bg-white text-brand-ink"
-                  }`}
-                >
-                  <span className="sr-only">{mine ? "Ти: " : "Събеседникът: "}</span>
-                  {body}
-                </p>
+                {deleted ? (
+                  <p className="rounded-2xl border border-dashed border-black/10 px-3.5 py-2 text-sm leading-5 text-brand-ink/50 italic">
+                    <span className="sr-only">{mine ? "Ти: " : "Събеседникът: "}</span>
+                    Съобщението е изтрито
+                  </p>
+                ) : (
+                  <p
+                    className={`max-w-full rounded-2xl px-3.5 py-2 text-sm leading-5 wrap-anywhere whitespace-pre-line ${
+                      mine
+                        ? "rounded-br-md bg-brand-rose text-white"
+                        : "rounded-bl-md border border-black/5 bg-white text-brand-ink"
+                    }`}
+                  >
+                    <span className="sr-only">{mine ? "Ти: " : "Събеседникът: "}</span>
+                    {body}
+                  </p>
+                )}
                 <span className="mt-1 flex items-center gap-1 px-1 text-[0.6875rem] text-brand-ink/50">
-                  {/* The pencil for changing one's own message: always there on phones, and on a
-                      computer once the pointer is over the message. */}
-                  {mine && (
-                    <button
-                      type="button"
-                      onClick={() => startEditing(message)}
-                      aria-label="Редактирай съобщението"
-                      title="Редактирай"
-                      className={`-my-1 flex size-6 cursor-pointer items-center justify-center rounded-full transition hover:bg-brand-rose/10 hover:text-brand-rose focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${
-                        editing?.id === id ? "text-brand-rose sm:opacity-100" : ""
-                      }`}
-                    >
-                      <Pencil className="size-3" aria-hidden />
-                    </button>
+                  {/* The bin and the pencil for one's own message: always there on phones, and on
+                      a computer once the pointer is over the message. */}
+                  {mine && !deleted && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => remove(message)}
+                        aria-label="Изтрий съобщението"
+                        title="Изтрий"
+                        className="-my-1 flex size-6 cursor-pointer items-center justify-center rounded-full transition hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                      >
+                        <Trash2 className="size-3" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startEditing(message)}
+                        aria-label="Редактирай съобщението"
+                        title="Редактирай"
+                        className={`-my-1 flex size-6 cursor-pointer items-center justify-center rounded-full transition hover:bg-brand-rose/10 hover:text-brand-rose focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${
+                          editing?.id === id ? "text-brand-rose sm:opacity-100" : ""
+                        }`}
+                      >
+                        <Pencil className="size-3" aria-hidden />
+                      </button>
+                    </>
                   )}
-                  {editedAt && <span>редактирано ·</span>}
+                  {editedAt && !deleted && <span>редактирано ·</span>}
                   <time dateTime={sentAt}>{timeFormat.format(new Date(sentAt))}</time>
                   {mine &&
                     (readAt ? (
@@ -286,7 +328,7 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
           rows={1}
           maxLength={MESSAGE_MAX}
           placeholder="Напиши съобщение..."
-          className="scrollbar-soft h-10 min-w-0 flex-1 resize-none rounded-xl border border-black/10 bg-white px-3.5 py-[9px] text-sm leading-5 text-brand-ink transition-colors outline-none placeholder:text-brand-ink/40 focus:border-brand-rose"
+          className="scrollbar-soft h-10 min-w-0 flex-1 resize-none rounded-xl border border-black/10 bg-white px-3.5 py-2.25 text-sm leading-5 text-brand-ink transition-colors outline-none placeholder:text-brand-ink/40 focus:border-brand-rose"
         />
         <button
           type="submit"

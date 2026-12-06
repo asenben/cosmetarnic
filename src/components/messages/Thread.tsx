@@ -9,8 +9,10 @@ import {
   type KeyboardEvent,
   type SubmitEvent,
 } from "react";
-import { Check, Pencil, Send, Trash2, X } from "lucide-react";
-import ConfirmDialog from "@/components/ConfirmDialog";
+// Changing and deleting messages is switched off for now: the code for it is commented out below
+// (marked "ИЗКЛЮЧЕНО") and in src/app/api/conversations/[id]/route.ts. Uncomment both to bring it back.
+import { Check, Pencil, Send, /* Trash2, */ X } from "lucide-react";
+// import ConfirmDialog from "@/components/ConfirmDialog";
 
 // A message as the page shows it. `sentAt` is the time as text the server can also produce, so
 // both render the same. `readAt`, in the same form, is when the other person saw it, if they have,
@@ -78,9 +80,10 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
   const [error, setError] = useState<string>();
   // The message whose text is in the box to be changed, if one is.
   const [editing, setEditing] = useState<ThreadMessage>();
-  // The message the user is asked about deleting, and whether that question is on screen.
-  const [toDelete, setToDelete] = useState<ThreadMessage>();
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  // ИЗКЛЮЧЕНО: изтриване на съобщение.
+  // // The message the user is asked about deleting, and whether that question is on screen.
+  // const [toDelete, setToDelete] = useState<ThreadMessage>();
+  // const [confirmOpen, setConfirmOpen] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const now = useSyncExternalStore(subscribeToClock, clockNow, () => null);
@@ -112,18 +115,19 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
     if (list) list.scrollTop = list.scrollHeight;
   }, [total]);
 
-  const startEditing = (message: ThreadMessage) => {
-    setEditing(message);
-    setText(message.body);
-    setError(undefined);
-    // The cursor goes to the end of the text, ready to change it.
-    requestAnimationFrame(() => {
-      const box = boxRef.current;
-      if (!box) return;
-      box.focus();
-      box.setSelectionRange(box.value.length, box.value.length);
-    });
-  };
+  // ИЗКЛЮЧЕНО: редактиране на съобщение.
+  // const startEditing = (message: ThreadMessage) => {
+  //   setEditing(message);
+  //   setText(message.body);
+  //   setError(undefined);
+  //   // The cursor goes to the end of the text, ready to change it.
+  //   requestAnimationFrame(() => {
+  //     const box = boxRef.current;
+  //     if (!box) return;
+  //     box.focus();
+  //     box.setSelectionRange(box.value.length, box.value.length);
+  //   });
+  // };
 
   const stopEditing = () => {
     setEditing(undefined);
@@ -131,36 +135,37 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
     setError(undefined);
   };
 
-  // Asks whether to delete one of the user's own messages. The message stays in `toDelete` while
-  // the panel slides away, so its text does not vanish before the panel does.
-  const askToRemove = (message: ThreadMessage) => {
-    if (sending) return;
-    setToDelete(message);
-    setConfirmOpen(true);
-  };
-
-  // Deletes the message the user has just confirmed.
-  const remove = async () => {
-    setConfirmOpen(false);
-    const message = toDelete;
-    if (!message || sending) return;
-    if (editing?.id === message.id) stopEditing();
-    setSending(true);
-    setError(undefined);
-    try {
-      const response = await fetch(`/api/conversations/${conversationId}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messageId: message.id }),
-      });
-      const result = await response.json();
-      if (response.ok) setMessages(result.messages);
-      else setError(result.message);
-    } catch {
-      setError("Не успяхме да изтрием съобщението. Провери връзката си и опитай отново.");
-    }
-    setSending(false);
-  };
+  // ИЗКЛЮЧЕНО: изтриване на съобщение.
+  // // Asks whether to delete one of the user's own messages. The message stays in `toDelete` while
+  // // the panel slides away, so its text does not vanish before the panel does.
+  // const askToRemove = (message: ThreadMessage) => {
+  //   if (sending) return;
+  //   setToDelete(message);
+  //   setConfirmOpen(true);
+  // };
+  //
+  // // Deletes the message the user has just confirmed.
+  // const remove = async () => {
+  //   setConfirmOpen(false);
+  //   const message = toDelete;
+  //   if (!message || sending) return;
+  //   if (editing?.id === message.id) stopEditing();
+  //   setSending(true);
+  //   setError(undefined);
+  //   try {
+  //     const response = await fetch(`/api/conversations/${conversationId}`, {
+  //       method: "DELETE",
+  //       headers: { "Content-Type": "application/json" },
+  //       body: JSON.stringify({ messageId: message.id }),
+  //     });
+  //     const result = await response.json();
+  //     if (response.ok) setMessages(result.messages);
+  //     else setError(result.message);
+  //   } catch {
+  //     setError("Не успяхме да изтрием съобщението. Провери връзката си и опитай отново.");
+  //   }
+  //   setSending(false);
+  // };
 
   // Sends the text in the box as a new message, or saves it as the new text of the one being edited.
   const send = async () => {
@@ -260,9 +265,10 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
                   </p>
                 )}
                 <span className="mt-1 flex items-center gap-1 px-1 text-[0.6875rem] text-brand-ink/50">
-                  {/* The bin and the pencil for one's own message: always there on phones, and on
+                  {/* ИЗКЛЮЧЕНО: бутоните за изтриване и редактиране.
+                      The bin and the pencil for one's own message: always there on phones, and on
                       a computer once the pointer is over the message. */}
-                  {mine && !deleted && (
+                  {/* {mine && !deleted && (
                     <>
                       <button
                         type="button"
@@ -285,7 +291,7 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
                         <Pencil className="size-3" aria-hidden />
                       </button>
                     </>
-                  )}
+                  )} */}
                   {editedAt && !deleted && <span>редактирано ·</span>}
                   <time dateTime={sentAt}>{timeFormat.format(new Date(sentAt))}</time>
                   {mine &&
@@ -366,6 +372,7 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
         </p>
       )}
 
+      {/* ИЗКЛЮЧЕНО: въпросът преди изтриване.
       <ConfirmDialog
         open={confirmOpen}
         title="Изтриване"
@@ -374,7 +381,7 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
         danger
         onConfirm={remove}
         onCancel={() => setConfirmOpen(false)}
-      />
+      /> */}
     </>
   );
 }

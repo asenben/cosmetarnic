@@ -82,7 +82,7 @@ export default async function AdminPayments() {
         <h2 className="text-xl font-bold text-brand-ink">Банкова сметка</h2>
         <p className="mt-1 text-sm text-brand-ink/60">
           Сметката, която продавачът вижда, за да плати. Към нея получава и свой код, който пише в основанието на
-          превода. Щом натисне „Платих“, може веднага да качи обявата.
+          превода. Щом натисне „Преведи“, може веднага да качи обявата.
         </p>
         <BankDetailsForm details={bank} />
       </section>
@@ -110,7 +110,7 @@ export default async function AdminPayments() {
       <section className={card}>
         <h2 className="text-xl font-bold text-brand-ink">Платени и още некачени обяви ({sellers.length})</h2>
         <p className="mt-1 text-sm text-brand-ink/60">
-          Платената обява се добавя, щом продавачът натисне „Платих“. Може да се добави или махне и ръчно от
+          Платената обява се добавя, щом продавачът натисне „Преведи“. Може да се добави или махне и ръчно от
           страницата на продавача в „Потребители“. Всяка качена обява над безплатните изразходва по една.
         </p>
         {sellers.length > 0 ? (

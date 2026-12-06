@@ -43,7 +43,7 @@ export default function PromotionsList({ promotions }: { promotions: Promotion[]
 
   const decide = async ({ id, reference, username }: Promotion, paid: boolean) => {
     const question = paid
-      ? `Потвърждаваш ли, че преводът с основание ${reference} от ${username} е получен? Обявата излиза най-отгоре веднага.`
+      ? `Потвърждаваш ли, че преводът с основание ${reference} от ${username} е получен? Обявата излиза най-отгоре веднага, а продавачът получава разписка по имейл.`
       : `Преводът с основание ${reference} от ${username} не е получен? Обявата няма да излезе най-отгоре.`;
     if (!window.confirm(question)) return;
     setBusy(id);

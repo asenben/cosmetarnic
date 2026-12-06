@@ -83,7 +83,7 @@ export default function PromoteListing({ listingId, plans, enabled, state, class
   };
 
   const claim = async (paymentId: string | null) => {
-    // In the preview the window goes on to what the seller sees after "Платих".
+    // In the preview the window goes on to what the seller sees after "Преведи".
     if (preview) return setStep({ name: "done" });
     if (!paymentId) return;
     if (await request(`/api/promotions/${paymentId}/claim`)) setStep({ name: "done" });
@@ -201,7 +201,7 @@ export default function PromoteListing({ listingId, plans, enabled, state, class
               className={`${primary} mt-4`}
             >
               <CircleCheck className="size-4" aria-hidden />
-              {busy ? "Изпращане…" : "Платих"}
+              {busy ? "Изпращане…" : "Преведи"}
             </button>
             <button
               type="button"

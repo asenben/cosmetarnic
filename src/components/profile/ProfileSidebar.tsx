@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   CircleHelp,
   CirclePlus,
   Heart,
@@ -15,6 +16,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import SidebarDrawer from "@/components/SidebarDrawer";
+import { UnreadBadge, useUnreadNotifications } from "@/components/notifications/useUnreadNotifications";
+
+const NOTIFICATIONS = "/profile/notifications";
 
 const links = [
   { href: "/profile", label: "Моят профил", icon: House },
@@ -22,6 +26,7 @@ const links = [
   { href: "/sell", label: "Добави обява", icon: CirclePlus },
   { href: "/profile/search", label: "Търся", icon: Search },
   { href: "/profile/messages", label: "Съобщения", icon: MessageSquare },
+  { href: NOTIFICATIONS, label: "Известия", icon: Bell },
   { href: "/profile/favorites", label: "Любими", icon: Heart },
   // `divided` starts a new group, with a line above it.
   {
@@ -39,6 +44,7 @@ const item =
 export default function ProfileSidebar() {
   const pathname = usePathname();
   const { logout } = useAuth();
+  const unreadNotifications = useUnreadNotifications();
 
   // A page inside a section, e.g. one conversation, keeps its section marked.
   const isActive = (href: string) =>
@@ -68,6 +74,7 @@ export default function ProfileSidebar() {
               >
                 <Icon className="size-5 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
+                {href === NOTIFICATIONS && <UnreadBadge count={unreadNotifications} />}
               </Link>
             </li>
           );

@@ -331,4 +331,21 @@ export const schema = [
   // stays first; days added before the end keep the place (see activatePromotion).
   `alter table promotions add column if not exists rank_at timestamptz`,
   `update promotions set rank_at = starts_at where rank_at is null and status = 'paid'`,
+  // When the seller was told that the TOP days are about to end, and that they have ended; empty
+  // until then, so each is said once (see src/lib/promotions/notify.ts).
+  `alter table promotions add column if not exists ending_notified_at timestamptz`,
+  `alter table promotions add column if not exists ended_notified_at timestamptz`,
+  // What the site tells a user about their own things, e.g. that a TOP listing was paid for or is
+  // ending; listed in "Известия" on the profile. `href` is where the notice leads, if anywhere.
+  // `read_at` is empty until the user opens "Известия" after it came (see src/lib/notifications).
+  `create table if not exists notifications (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references users (id) on delete cascade,
+    title text not null,
+    body text not null,
+    href text,
+    created_at timestamptz not null default now(),
+    read_at timestamptz
+  )`,
+  `create index if not exists notifications_user_id_idx on notifications (user_id, created_at desc)`,
 ];

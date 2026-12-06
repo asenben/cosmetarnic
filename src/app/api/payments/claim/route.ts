@@ -1,9 +1,11 @@
+import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { claimBankPayment } from "@/lib/payments/bankTransfer";
+import { notifyAdminsOfPayment } from "@/lib/payments/notifyAdmins";
 
 const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// The "Платих" button on the payment page: the seller says the transfer is made, and may publish
+// The "Преведи" button on the payment page: the seller says the transfer is made, and may publish
 // the listing straight away. The administrator checks the transfer later in "Плащания".
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -22,6 +24,16 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
+    // The administrators are told by email once the answer has gone back, so the seller does not
+    // wait for the mail service; a failure there does not undo the claim.
+    const origin = new URL(request.url).origin;
+    after(async () => {
+      try {
+        await notifyAdminsOfPayment({ kind: "listing", paymentId: id, origin });
+      } catch (error) {
+        console.error("Listing payment email failed", error);
+      }
+    });
     return Response.json({ ok: true });
   } catch (error) {
     console.error("Bank payment could not be claimed", error);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
 import {
+  Bell,
   ChevronDown,
   CircleHelp,
   FileText,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { UnreadBadge, useUnreadNotifications } from "@/components/notifications/useUnreadNotifications";
 import { hasMailbox } from "@/lib/auth/accountFields";
 
 type MenuLink = { href: string; label: string; icon: LucideIcon };
@@ -31,6 +33,7 @@ const groups: MenuLink[][] = [
     { href: "/sell", label: "Добави обява", icon: Plus },
     { href: "/profile/search", label: "Търся", icon: Search },
     { href: "/profile/messages", label: "Съобщения", icon: MessageSquare },
+    { href: "/profile/notifications", label: "Известия", icon: Bell },
     { href: "/profile/favorites", label: "Любими", icon: Heart },
   ],
   [
@@ -47,6 +50,7 @@ export default function UserMenu() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const unreadNotifications = useUnreadNotifications();
 
   if (!user) return null;
 
@@ -128,7 +132,8 @@ export default function UserMenu() {
                     }`}
                   >
                     <Icon className="size-5 shrink-0" aria-hidden />
-                    {label}
+                    <span className="min-w-0 flex-1">{label}</span>
+                    {href === "/profile/notifications" && <UnreadBadge count={unreadNotifications} />}
                   </Link>
                 </li>
               );

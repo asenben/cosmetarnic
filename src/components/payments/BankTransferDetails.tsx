@@ -15,7 +15,7 @@ export type Transfer =
   | { state: "waiting"; reference: string }
   | { state: "missing" };
 
-// The account and the code to pay with, each with a button that copies it, and the "Платих"
+// The account and the code to pay with, each with a button that copies it, and the "Преведи"
 // button. Once pressed, the window closes and the seller can publish the listing.
 // `limit` is how many listings are free, for the line under the button.
 export default function BankTransferDetails({ transfer, limit }: { transfer: Transfer; limit: number }) {

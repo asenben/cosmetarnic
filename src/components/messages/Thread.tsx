@@ -10,6 +10,7 @@ import {
   type SubmitEvent,
 } from "react";
 import { Check, Pencil, Send, Trash2, X } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 // A message as the page shows it. `sentAt` is the time as text the server can also produce, so
 // both render the same. `readAt`, in the same form, is when the other person saw it, if they have,
@@ -77,6 +78,9 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
   const [error, setError] = useState<string>();
   // The message whose text is in the box to be changed, if one is.
   const [editing, setEditing] = useState<ThreadMessage>();
+  // The message the user is asked about deleting, and whether that question is on screen.
+  const [toDelete, setToDelete] = useState<ThreadMessage>();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const now = useSyncExternalStore(subscribeToClock, clockNow, () => null);
@@ -127,9 +131,19 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
     setError(undefined);
   };
 
-  // Deletes one of the user's own messages, once they have confirmed it.
-  const remove = async (message: ThreadMessage) => {
-    if (sending || !window.confirm("Да изтрием ли съобщението? Събеседникът ще вижда „Съобщението е изтрито“.")) return;
+  // Asks whether to delete one of the user's own messages. The message stays in `toDelete` while
+  // the panel slides away, so its text does not vanish before the panel does.
+  const askToRemove = (message: ThreadMessage) => {
+    if (sending) return;
+    setToDelete(message);
+    setConfirmOpen(true);
+  };
+
+  // Deletes the message the user has just confirmed.
+  const remove = async () => {
+    setConfirmOpen(false);
+    const message = toDelete;
+    if (!message || sending) return;
     if (editing?.id === message.id) stopEditing();
     setSending(true);
     setError(undefined);
@@ -252,7 +266,7 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
                     <>
                       <button
                         type="button"
-                        onClick={() => remove(message)}
+                        onClick={() => askToRemove(message)}
                         aria-label="Изтрий съобщението"
                         title="Изтрий"
                         className="-my-1 flex size-6 cursor-pointer items-center justify-center rounded-full transition hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
@@ -351,6 +365,16 @@ export default function Thread({ conversationId, initialMessages }: ThreadProps)
           {error}
         </p>
       )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Изтриване"
+        text="Да изтрием ли съобщението? Събеседникът ще вижда „Съобщението е изтрито“."
+        confirmLabel="Изтрий"
+        danger
+        onConfirm={remove}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </>
   );
 }

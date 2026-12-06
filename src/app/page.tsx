@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import Marketplace, { type MarketplaceListing } from "@/components/Marketplace";
 import { NEXT_PARAM, safeNextPath } from "@/lib/auth/nextPath";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getListings, postedAgo } from "@/lib/listings";
+import PromotedListings from "@/components/PromotedListings";
+import { getListings, postedAgo, type Listing } from "@/lib/listings";
 import { listingImageUrl } from "@/lib/listings/images";
+import { getPromotedListings } from "@/lib/promotions";
 
 // The layout's "<page> | <username>" pattern does not reach the page beside it, so the home page
 // builds the same title itself.
@@ -24,7 +26,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // The condition the footer's "Нови" and "Използвани" links open the listings with.
   const condition = conditionParam === "new" || conditionParam === "used" ? conditionParam : "all";
 
-  const listings: MarketplaceListing[] = (await getListings(search)).map((listing) => ({
+  // The promoted listings are left out of search results, which are about what was typed.
+  const [found, promoted] = await Promise.all([getListings(search), search ? [] : getPromotedListings()]);
+  const toProduct = (listing: Listing) => ({
     id: listing.id,
     href: `/product/${listing.id}`,
     image: listing.images[0] && listingImageUrl(listing.images[0]),
@@ -35,14 +39,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     postedAgo: postedAgo(listing.createdAt),
     condition: listing.condition,
     delivery: listing.delivery,
-    categories: listing.categories,
-  }));
+  });
+  const listings: MarketplaceListing[] = found.map((listing) => ({ ...toProduct(listing), categories: listing.categories }));
 
   return (
     <main className="flex flex-col flex-1 bg-zinc-50 font-sans">
-      <div className="mx-auto flex w-full max-w-7xl items-start gap-6 px-4 py-6 sm:px-6">
-        {/* A new search, or a link from the footer, starts with the filters cleared. */}
-        <Marketplace key={`${search}|${condition}`} listings={listings} search={search} condition={condition} />
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+        {promoted.length > 0 && (
+          <PromotedListings items={promoted.map((listing) => ({ ...toProduct(listing), promotionId: listing.promotionId }))} />
+        )}
+        <div className="flex items-start gap-6">
+          {/* A new search, or a link from the footer, starts with the filters cleared. */}
+          <Marketplace key={`${search}|${condition}`} listings={listings} search={search} condition={condition} />
+        </div>
       </div>
     </main>
   );

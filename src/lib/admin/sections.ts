@@ -1,6 +1,7 @@
 import {
   ChartColumn,
   CreditCard,
+  Crown,
   FileUp,
   Inbox,
   Mail,
@@ -33,6 +34,7 @@ export const adminGroups: { title: string; sections: AdminSection[] }[] = [
       { slug: "categories", label: "Категории", icon: Shapes },
       { slug: "messages", label: "Съобщения", icon: MessageSquare },
       { slug: "payments", label: "Плащания", icon: CreditCard },
+      { slug: "promotions", label: "ТОП обяви", icon: Crown },
       { slug: "reviews", label: "Ревюта и сигнали", icon: Star },
     ],
   },

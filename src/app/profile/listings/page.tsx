@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Package } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
+import PromoteListing from "@/components/promotions/PromoteListing";
 import ListingActions from "@/components/sell/ListingActions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getUserListings, postedAgo } from "@/lib/listings";
 import { listingImageUrl } from "@/lib/listings/images";
+import { getListingPromotions, promotionState } from "@/lib/promotions";
+import { getPromotionSettings } from "@/lib/promotions/plans";
 
 export const metadata: Metadata = {
   title: "Моите обяви",
@@ -16,6 +19,10 @@ export default async function ProfileListings() {
   const user = await getCurrentUser();
   if (!user) redirect("/");
   const listings = await getUserListings(user.id);
+  const [promotions, promotion] = await Promise.all([
+    getListingPromotions(listings.map(({ id }) => id)),
+    getPromotionSettings(),
+  ]);
 
   return (
     <div className="rounded-2xl border border-black/5 bg-white p-5 sm:p-6">
@@ -40,6 +47,13 @@ export default async function ProfileListings() {
                 delivery={listing.delivery}
               />
               <ListingActions id={listing.id} className="mt-2" />
+              <PromoteListing
+                listingId={listing.id}
+                plans={promotion.plans}
+                enabled={promotion.enabled}
+                state={promotionState(promotions.get(listing.id))}
+                className="mt-2"
+              />
             </div>
           ))}
         </div>

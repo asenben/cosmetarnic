@@ -32,7 +32,9 @@ export async function getAdminCounts(): Promise<Record<string, number>> {
            (select count(*)::int from conversations c
             where exists (select 1 from messages where conversation_id = c.id)) as messages,
            -- Only the reports still waiting to be looked at.
-           (select count(*)::int from reports where status = 'open') as reviews`;
+           (select count(*)::int from reports where status = 'open') as reviews,
+           -- Only the promotion transfers still waiting to be checked.
+           (select count(*)::int from promotions where status = 'claimed') as promotions`;
   return {
     users: row.users,
     listings: row.listings,
@@ -40,6 +42,7 @@ export async function getAdminCounts(): Promise<Record<string, number>> {
     categories: row.categories,
     messages: row.messages,
     reviews: row.reviews,
+    promotions: row.promotions,
   };
 }
 

@@ -293,4 +293,42 @@ export const schema = [
     views int not null default 1,
     primary key (day, visitor)
   )`,
+  // Paid promotions: a listing shown in "Промотирани обяви" above all the listings for a number of
+  // days. Kept apart from bank_payments, which pay for listings past the free ones; both are paid
+  // to the same bank account. 'promotion_plans' in settings holds the periods and their prices.
+  // `status` goes 'pending' (the seller was shown the account) → 'claimed' (they say it is paid)
+  // → 'paid' or 'unpaid' as the administrator finds it in the bank. Only a paid promotion is ever
+  // shown, from `starts_at` to `ends_at`, after which it simply stops (see src/lib/promotions).
+  // `provider` and `provider_payment_id` are for a payment service that may confirm payments by
+  // itself one day; for a bank transfer checked by hand they are 'bank_transfer' and empty.
+  // `impressions` and `clicks` count how many times its card was seen in the strip and opened from it.
+  `create table if not exists promotions (
+    id uuid primary key default gen_random_uuid(),
+    listing_id uuid references listings (id) on delete set null,
+    listing_title text not null,
+    user_id uuid references users (id) on delete set null,
+    username text not null,
+    reference text not null unique,
+    days integer not null,
+    amount numeric(10, 2) not null,
+    provider text not null default 'bank_transfer',
+    provider_payment_id text,
+    status text not null default 'pending',
+    created_at timestamptz not null default now(),
+    claimed_at timestamptz,
+    decided_at timestamptz,
+    starts_at timestamptz,
+    ends_at timestamptz,
+    impressions integer not null default 0,
+    clicks integer not null default 0
+  )`,
+  `create index if not exists promotions_status_idx on promotions (status, created_at desc)`,
+  `create index if not exists promotions_listing_id_idx on promotions (listing_id)`,
+  `create index if not exists promotions_live_idx on promotions (ends_at) where status = 'paid'`,
+  // A listing has at most one promotion waiting to be paid or checked at a time.
+  `create unique index if not exists promotions_one_open on promotions (listing_id) where status in ('pending', 'claimed')`,
+  // The place of a TOP listing in the strip: when its run of paid days began. The one paid first
+  // stays first; days added before the end keep the place (see activatePromotion).
+  `alter table promotions add column if not exists rank_at timestamptz`,
+  `update promotions set rank_at = starts_at where rank_at is null and status = 'paid'`,
 ];

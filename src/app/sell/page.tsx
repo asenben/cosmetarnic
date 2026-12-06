@@ -9,7 +9,7 @@ import { canCreateListing, getListingFee } from "@/lib/payments/canCreateListing
 import { transferFor } from "@/lib/payments/transferDetails";
 
 export const metadata: Metadata = {
-  title: "Добави публикация за продажба",
+  title: "Нова обява за продажба",
 };
 
 export default async function SellPage({ searchParams }: PageProps<"/sell">) {
@@ -33,10 +33,8 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
             <Tag className="size-6" aria-hidden />
           </span>
           <div>
-            <h1 className="text-xl font-bold text-brand-ink sm:text-2xl">Добави публикация за продажба</h1>
-            <p className="mt-1 text-sm text-brand-ink/60">
-              Опиши артикула, който продаваш, и купувачи, които го търсят, ще могат да ти пишат.
-            </p>
+            <h1 className="text-xl font-bold text-brand-ink sm:text-2xl">Нова обява за продажба</h1>
+            <p className="mt-1 text-sm text-brand-ink/60">Добави артикул и намери купувач.</p>
           </div>
         </header>
 

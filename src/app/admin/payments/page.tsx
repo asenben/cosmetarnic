@@ -7,7 +7,8 @@ import PaymentPreview from "@/components/payments/PaymentPreview";
 import UpgradePlanForm from "@/components/payments/UpgradePlanForm";
 import { getAdmin } from "@/lib/admin";
 import { getBankDetails } from "@/lib/payments/bankDetails";
-import { listBankPayments } from "@/lib/payments/bankTransfer";
+import { formatAmount } from "@/lib/format";
+import { getBankPaymentTotals, listBankPayments } from "@/lib/payments/bankTransfer";
 import { getListingFee, listPaidSellers } from "@/lib/payments/canCreateListing";
 import { previewTransfer } from "@/lib/payments/transferDetails";
 
@@ -30,12 +31,13 @@ const dateFormat = new Intl.DateTimeFormat("bg-BG", {
 // published yet.
 export default async function AdminPayments() {
   if (!(await getAdmin())) notFound();
-  const [fee, bank, transfers, sellers, preview] = await Promise.all([
+  const [fee, bank, transfers, sellers, preview, totals] = await Promise.all([
     getListingFee(),
     getBankDetails(),
     listBankPayments(),
     listPaidSellers(),
     previewTransfer(),
+    getBankPaymentTotals(),
   ]);
 
   return (
@@ -46,12 +48,34 @@ export default async function AdminPayments() {
           Платени обяви. Когато продавач има толкова обяви, колкото са безплатните, и започне да качва следващата,
           вижда прозорец с цената и банковата сметка, по която да я плати.
         </p>
+        <dl className="mt-5 grid grid-cols-3 gap-3 text-center">
+          {[
+            { label: "За проверка", value: String(totals.waiting) },
+            { label: "Платени, некачени", value: String(totals.credits) },
+            { label: "Приходи", value: formatAmount(totals.earned) },
+          ].map(({ label, value }) => (
+            <div key={label} className="rounded-xl bg-brand-rose/5 p-3">
+              <dt className="text-xs text-brand-ink/60">{label}</dt>
+              <dd className="mt-1 text-lg font-bold text-brand-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* The same as in "ТОП обяви": the words on the left and the button on the right; one under
+            the other on phones. */}
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-dashed border-brand-rose/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-brand-ink">Преглед: така го вижда продавачът</h2>
+            <p className="mt-0.5 text-xs text-brand-ink/60">
+              Прозорецът след безплатните обяви, с измислен код. Нищо не се записва.
+            </p>
+          </div>
+          <div className="shrink-0 sm:w-56">
+            <PaymentPreview fee={{ title: fee.title }} limit={fee.freeListings} transfer={preview} />
+          </div>
+        </div>
+
         <UpgradePlanForm fee={fee} />
-        <PaymentPreview
-          fee={{ title: fee.title }}
-          limit={fee.freeListings}
-          transfer={preview}
-        />
       </section>
 
       <section className={card}>

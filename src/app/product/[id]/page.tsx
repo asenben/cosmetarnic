@@ -6,7 +6,10 @@ import { ChevronRight, Eye, ShieldCheck } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
 import ProductSidebar from "@/components/ProductSidebar";
 import ReportButton from "@/components/ReportButton";
+import PromoteListing from "@/components/promotions/PromoteListing";
 import ListingActions from "@/components/sell/ListingActions";
+import { getListingPromotions, promotionState } from "@/lib/promotions";
+import { getPromotionSettings } from "@/lib/promotions/plans";
 import { getCategories, type Category } from "@/lib/categories";
 import type { ProductDetails } from "@/data/product";
 import { avatarUrl } from "@/lib/auth/avatar";
@@ -64,6 +67,11 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
   });
   if (!listing) notFound();
   const product = toProduct(listing, await getCategories());
+  // Only the seller is shown the promotion of their listing.
+  const [promotion, promoted] =
+    user?.id === listing.userId
+      ? await Promise.all([getPromotionSettings(), getListingPromotions([listing.id])])
+      : [null, null];
 
   return (
     <main className="flex flex-col flex-1 bg-zinc-50 font-sans">
@@ -129,6 +137,15 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
               <section className="rounded-2xl border border-black/5 bg-white p-5">
                 <h2 className="text-base font-bold text-brand-ink">Това е твоя обява</h2>
                 <ListingActions id={listing.id} afterDelete="/profile/listings" className="mt-3" />
+                {promotion && (
+                  <PromoteListing
+                    listingId={listing.id}
+                    plans={promotion.plans}
+                    enabled={promotion.enabled}
+                    state={promotionState(promoted?.get(listing.id))}
+                    className="mt-2"
+                  />
+                )}
               </section>
             ) : (
               user?.role === "admin" && (

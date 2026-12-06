@@ -127,6 +127,16 @@ export async function rejectBankPayment(paymentId: string) {
   return true;
 }
 
+// The figures at the top of "Плащания": how many transfers wait to be checked, how many listings
+// sellers have paid for and not published yet, and what the confirmed transfers brought in.
+export async function getBankPaymentTotals() {
+  const [row] = await sql`
+    select (select count(*)::int from bank_payments where status = 'claimed') as waiting,
+           (select coalesce(sum(listing_credits), 0)::int from users) as credits,
+           (select coalesce(sum(amount), 0) from bank_payments where status = 'paid') as earned`;
+  return { waiting: row.waiting as number, credits: row.credits as number, earned: Number(row.earned) };
+}
+
 // The transfers sellers say they have made, for the administrator: those still to be checked
 // first, oldest first, so none is forgotten; then the checked ones, latest first.
 export async function listBankPayments(limit = 100) {

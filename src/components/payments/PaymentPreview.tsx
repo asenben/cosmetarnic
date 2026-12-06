@@ -22,10 +22,10 @@ export default function PaymentPreview({ fee, limit, transfer }: PaymentPreviewP
       <button
         type="button"
         onClick={() => setShown(true)}
-        className="mt-4 flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-brand-rose px-4 text-sm font-semibold text-brand-rose transition-colors hover:bg-brand-rose/10"
+        className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-rose px-4 text-sm font-semibold text-brand-rose transition-colors hover:bg-brand-rose/10"
       >
-        <Eye className="size-4" aria-hidden />
-        Виж прозореца, както го вижда продавачът
+        <Eye className="size-4 shrink-0" aria-hidden />
+        Виж прозореца
       </button>
       {shown && <PaymentModal fee={fee} limit={limit} transfer={transfer} onClosed={() => setShown(false)} />}
     </>

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Plus, SearchX, X } from "lucide-react";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { /* Plus, */ SearchX, X } from "lucide-react";
+// import { useAuth } from "@/components/auth/AuthProvider";
 import FiltersSidebar, { activeFilterCount } from "@/components/FiltersSidebar";
 import ProductCard, { type Product } from "@/components/ProductCard";
 import ProductGrid, { type SortOrder } from "@/components/ProductGrid";
@@ -42,7 +42,7 @@ export default function Marketplace({
   emptyText = "Все още няма публикувани обяви.",
   condition = "all",
 }: MarketplaceProps) {
-  const { requireAuth } = useAuth();
+  // const { requireAuth } = useAuth();
   const [filters, setFilters] = useState<Filters>({ ...noFilters, condition });
   const [sort, setSort] = useState<SortOrder>("newest");
   // Whether the filters cover the page, on the narrow screens where they are not at its side.
@@ -62,20 +62,21 @@ export default function Marketplace({
         sort={sort}
         onSortChange={setSort}
         filters={{ active: activeFilterCount(filters), onOpen: () => setFiltersOpen(true) }}
-        action={
-          // The same button as "Добави търсене" on the "Търся" page. Signed-out visitors get the
-          // login form instead.
-          <Link
-            href="/sell"
-            onClick={(event) => {
-              if (!requireAuth()) event.preventDefault();
-            }}
-            className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-brand-rose px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand sm:gap-1.5 sm:px-3 sm:text-sm"
-          >
-            <Plus className="size-4" aria-hidden />
-            Качи обява
-          </Link>
-        }
+        // "Качи обява" is hidden for now.
+        // action={
+        //   // The same button as "Добави търсене" on the "Търся" page. Signed-out visitors get the
+        //   // login form instead.
+        //   <Link
+        //     href="/sell"
+        //     onClick={(event) => {
+        //       if (!requireAuth()) event.preventDefault();
+        //     }}
+        //     className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-brand-rose px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand sm:gap-1.5 sm:px-3 sm:text-sm"
+        //   >
+        //     <Plus className="size-4" aria-hidden />
+        //     Качи обява
+        //   </Link>
+        // }
         // Two listings across on phones, so more of them are seen at once, and four on wide screens.
         gridClassName="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
       >

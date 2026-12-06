@@ -85,7 +85,7 @@ export default function RequestSidebar({ request, adminOf }: RequestSidebarProps
   };
 
   return (
-    <aside className="order-2 min-w-0 space-y-5 lg:order-none">
+    <aside className="order-2 min-w-0 space-y-5 lg:order-0">
       {adminOf && (
         <section className="rounded-2xl border border-brand-rose/30 bg-white p-5">
           <h2 className="flex items-center gap-2 text-base font-bold text-brand-ink">

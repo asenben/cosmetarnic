@@ -326,7 +326,7 @@ export default function ProductGallery({ images, alt, badge }: ProductGalleryPro
                 <p aria-live="polite" className="text-center text-sm font-semibold text-white/80 tabular-nums">
                   {selected + 1} / {images.length}
                 </p>
-                <ul className="mx-auto mt-2 flex w-fit max-w-full gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
+                <ul className="mx-auto mt-2 flex w-fit max-w-full gap-2 overflow-x-auto p-1 scrollbar-none">
                   {images.map((src, index) => (
                     <li key={src} className="shrink-0">
                       <button

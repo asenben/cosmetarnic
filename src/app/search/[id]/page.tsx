@@ -56,7 +56,7 @@ export default async function RequestPage({ params }: PageProps<"/search/[id]">)
             the price come straight after the photo. */}
         <div className="grid grid-cols-1 gap-6 md:mt-4 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-8">
           <div className="contents lg:block lg:space-y-6">
-            <div className="order-1 min-w-0 lg:order-none">
+            <div className="order-1 min-w-0 lg:order-0">
               <ProductGallery
                 images={request.image ? [listingImageUrl(request.image)] : []}
                 alt={request.title}
@@ -66,7 +66,7 @@ export default async function RequestPage({ params }: PageProps<"/search/[id]">)
 
             {/* The description is optional on a post; without one there is no box for it. */}
             {request.description && (
-              <section className="order-3 min-w-0 rounded-2xl border border-black/5 bg-white p-4 sm:p-5 lg:order-none">
+              <section className="order-3 min-w-0 rounded-2xl border border-black/5 bg-white p-4 sm:p-5 lg:order-0">
                 <h2 className="text-sm font-bold tracking-wider text-brand-ink uppercase">Описание</h2>
                 {/* Cleaned when the post was saved (see src/lib/listings/description.ts). */}
                 <div

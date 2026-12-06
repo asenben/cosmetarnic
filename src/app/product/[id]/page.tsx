@@ -102,14 +102,14 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
             the price come straight after the photo. */}
         <div className="grid grid-cols-1 gap-6 md:mt-4 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-8">
           <div className="contents lg:block lg:space-y-6">
-            <div className="order-1 min-w-0 lg:order-none">
+            <div className="order-1 min-w-0 lg:order-0">
               <ProductGallery
                 images={product.images}
                 alt={product.title}
               />
             </div>
 
-            <section className="order-3 min-w-0 rounded-2xl border border-black/5 bg-white p-4 sm:p-5 lg:order-none">
+            <section className="order-3 min-w-0 rounded-2xl border border-black/5 bg-white p-4 sm:p-5 lg:order-0">
               <h2 className="text-sm font-bold tracking-wider text-brand-ink uppercase">Описание</h2>
               {/* Cleaned when the listing was saved (see src/lib/listings/description.ts). */}
               <div
@@ -130,7 +130,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
             </section>
           </div>
 
-          <div className="order-2 min-w-0 space-y-5 lg:order-none">
+          <div className="order-2 min-w-0 space-y-5 lg:order-0">
             {/* The buttons for editing and deleting the listing: for the seller, and for an
                 administrator on anybody's listing, with the way to the seller's profile. */}
             {user?.id === listing.userId ? (

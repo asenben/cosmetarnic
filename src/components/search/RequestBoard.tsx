@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Clock, Heart, MapPin, Pencil, Plus, SearchX, Trash2 } from "lucide-react";
+import { Clock, Heart, MapPin, Pencil, /* Plus, */ SearchX, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import FiltersSidebar, { activeFilterCount } from "@/components/FiltersSidebar";
 import ProductGrid from "@/components/ProductGrid";
@@ -239,7 +239,7 @@ export function RequestCard({ request, manageable = false, onUnfavorite }: Reque
 // price and the sorting by it, as the posts have no price. Writing a post is done from the "Добави
 // търсене" button above the posts (/request). `requests` arrive newest first.
 export default function RequestBoard({ requests }: { requests: BoardRequest[] }) {
-  const { requireAuth } = useAuth();
+  // const { requireAuth } = useAuth();
   const [filters, setFilters] = useState(noFilters);
   // Whether the filters cover the page, on the narrow screens where they are not at its side.
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -262,19 +262,20 @@ export default function RequestBoard({ requests }: { requests: BoardRequest[] })
         filters={{ active: activeFilterCount(filters), onOpen: () => setFiltersOpen(true) }}
         // Two posts across on phones, as the listings on "Продавалник", and four on wide screens.
         gridClassName="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
-        action={
-          // Signed-out visitors get the login form instead.
-          <Link
-            href="/request"
-            onClick={(event) => {
-              if (!requireAuth()) event.preventDefault();
-            }}
-            className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-brand-rose px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand sm:gap-1.5 sm:px-3 sm:text-sm"
-          >
-            <Plus className="size-4" aria-hidden />
-            Добави търсене
-          </Link>
-        }
+        // "Добави търсене" is hidden for now.
+        // action={
+        //   // Signed-out visitors get the login form instead.
+        //   <Link
+        //     href="/request"
+        //     onClick={(event) => {
+        //       if (!requireAuth()) event.preventDefault();
+        //     }}
+        //     className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-brand-rose px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand sm:gap-1.5 sm:px-3 sm:text-sm"
+        //   >
+        //     <Plus className="size-4" aria-hidden />
+        //     Добави търсене
+        //   </Link>
+        // }
       >
         {shown.map((request) => (
           <RequestCard key={request.id} request={request} />

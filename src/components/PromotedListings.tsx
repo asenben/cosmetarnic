@@ -74,8 +74,12 @@ export default function PromotedListings({ items }: { items: PromotedProduct[] }
   return (
     <section aria-labelledby="promoted-heading" className="mb-6">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="promoted-heading" className="text-base font-bold text-brand-ink sm:text-lg">
+        {/* With how many there are, in the same pill as the count beside "Намерени обяви" (ProductGrid). */}
+        <h2 id="promoted-heading" className="flex items-center gap-2 text-base font-bold text-brand-ink sm:text-lg">
           ТОП обяви
+          <span className="min-w-7 rounded-full bg-brand-rose/10 px-2.5 py-0.5 text-center text-sm font-semibold text-brand-rose tabular-nums">
+            {items.length}
+          </span>
         </h2>
         <div className="flex gap-2">
           <button type="button" aria-label="Назад" disabled={edges.start} onClick={() => scrollBy(-1)} className={arrow}>

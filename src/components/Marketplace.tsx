@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { /* Plus, */ SearchX, X } from "lucide-react";
 // import { useAuth } from "@/components/auth/AuthProvider";
 import FiltersSidebar, { activeFilterCount } from "@/components/FiltersSidebar";
@@ -33,6 +33,8 @@ type MarketplaceProps = {
   emptyText?: string;
   // The condition the filters start with, when the visitor came from a link to new or used listings.
   condition?: Filters["condition"];
+  // Shown above the listings in their column, beside the filters: the TOP listings.
+  top?: ReactNode;
 };
 
 // The listings with the filters beside them. `listings` arrive newest first.
@@ -41,6 +43,7 @@ export default function Marketplace({
   search = "",
   emptyText = "Все още няма публикувани обяви.",
   condition = "all",
+  top,
 }: MarketplaceProps) {
   // const { requireAuth } = useAuth();
   const [filters, setFilters] = useState<Filters>({ ...noFilters, condition });
@@ -62,6 +65,7 @@ export default function Marketplace({
         sort={sort}
         onSortChange={setSort}
         filters={{ active: activeFilterCount(filters), onOpen: () => setFiltersOpen(true) }}
+        before={top}
         // "Качи обява" is hidden for now.
         // action={
         //   // The same button as "Добави търсене" on the "Търся" page. Signed-out visitors get the

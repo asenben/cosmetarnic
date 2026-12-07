@@ -6,7 +6,7 @@ import { contactFor } from "@/lib/auth/profile";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
-  title: "Добави публикация за търсене",
+  title: "Нова обява за търсене",
 };
 
 // The form for a new "Търся" post, laid out like the page for a new listing (/sell).
@@ -26,10 +26,8 @@ export default async function NewRequestPage() {
             <Search className="size-6" aria-hidden />
           </span>
           <div>
-            <h1 className="text-xl font-bold text-brand-ink sm:text-2xl">Добави публикация за търсене</h1>
-            <p className="mt-1 text-sm text-brand-ink/60">
-              Опиши артикула, който търсиш, и продавачи, които го имат, ще могат да ти предложат оферта.
-            </p>
+            <h1 className="text-xl font-bold text-brand-ink sm:text-2xl">Нова обява за търсене</h1>
+            <p className="mt-1 text-sm text-brand-ink/60">Опиши артикула и получи оферти.</p>
           </div>
         </header>
 

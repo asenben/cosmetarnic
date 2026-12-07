@@ -45,12 +45,22 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex flex-col flex-1 bg-zinc-50 font-sans">
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
-        {promoted.length > 0 && (
-          <PromotedListings items={promoted.map((listing) => ({ ...toProduct(listing), promotionId: listing.promotionId }))} />
-        )}
         <div className="flex items-start gap-6">
-          {/* A new search, or a link from the footer, starts with the filters cleared. */}
-          <Marketplace key={`${search}|${condition}`} listings={listings} search={search} condition={condition} />
+          {/* A new search, or a link from the footer, starts with the filters cleared. The TOP
+              listings stand in the listings' column, beside the filters, as wide as their cards. */}
+          <Marketplace
+            key={`${search}|${condition}`}
+            listings={listings}
+            search={search}
+            condition={condition}
+            top={
+              promoted.length > 0 && (
+                // The key keeps React from warning: the element is made here, on the server, and
+                // stands among other children in ProductGrid.
+                <PromotedListings key="top" items={promoted.map((listing) => ({ ...toProduct(listing), promotionId: listing.promotionId }))} />
+              )
+            }
+          />
         </div>
       </div>
     </main>

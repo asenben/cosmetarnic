@@ -74,10 +74,7 @@ export default function PromotedListings({ items }: { items: PromotedProduct[] }
   return (
     <section aria-labelledby="promoted-heading" className="mb-6">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="promoted-heading" className="flex items-center gap-2 text-base font-bold text-brand-ink sm:text-lg">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-brand-rose/10 text-brand-rose">
-            <Crown className="size-4.5" aria-hidden />
-          </span>
+        <h2 id="promoted-heading" className="text-base font-bold text-brand-ink sm:text-lg">
           ТОП обяви
         </h2>
         <div className="flex gap-2">
@@ -90,30 +87,36 @@ export default function PromotedListings({ items }: { items: PromotedProduct[] }
         </div>
       </div>
 
-      {/* Pulled out to the page's edges on phones, so that a card cut off at the side shows there is more. */}
-      <ul
-        ref={scroller}
-        onScroll={updateEdges}
-        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:scroll-px-0 sm:gap-4 sm:px-0 [&::-webkit-scrollbar]:hidden"
-      >
-        {items.map(({ promotionId, ...product }) => (
-          <li
-            key={promotionId}
-            data-promotion={promotionId}
-            // Only the picture is a link (see ProductCard); a click on it is counted as opening the listing.
-            onClickCapture={(event) => {
-              if ((event.target as HTMLElement).closest("a")) send("click", [promotionId]);
-            }}
-            className="relative w-40 shrink-0 snap-start sm:w-52 lg:w-56"
-          >
-            <span className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1 rounded-full bg-brand-rose px-2 py-0.5 text-[0.6875rem] font-bold text-white shadow-sm">
-              <Crown className="size-3" aria-hidden />
-              ТОП
-            </span>
-            <ProductCard {...product} />
-          </li>
-        ))}
-      </ul>
+      {/* The cards stand on a soft pink panel under the heading, so they stand apart from the
+          listings below. On phones the panel reaches the screen's edges, so that a card cut off at
+          the side shows there is more. */}
+      <div className="-mx-4 border-y border-brand-rose/10 bg-brand-rose/5 py-4 sm:mx-0 sm:rounded-2xl sm:border sm:p-4">
+        <ul
+          ref={scroller}
+          onScroll={updateEdges}
+          className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 scrollbar-none sm:scroll-px-0 sm:gap-4 sm:px-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {items.map(({ promotionId, ...product }) => (
+            <li
+              key={promotionId}
+              data-promotion={promotionId}
+              // Only the picture is a link (see ProductCard); a click on it is counted as opening the listing.
+              onClickCapture={(event) => {
+                if ((event.target as HTMLElement).closest("a")) send("click", [promotionId]);
+              }}
+              // As wide as a card in the listings' grid below (Marketplace): 2 across, 3 from lg, 4
+              // from xl, with the same gaps, so the two line up.
+              className="relative w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]"
+            >
+              <span className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1 rounded-full bg-brand-rose px-2 py-0.5 text-[0.6875rem] font-bold text-white shadow-sm">
+                <Crown className="size-3" aria-hidden />
+                ТОП
+              </span>
+              <ProductCard {...product} />
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

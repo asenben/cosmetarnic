@@ -34,6 +34,8 @@ type ProductGridProps = {
   filters?: { active: number; onOpen: () => void };
   // A button of the page's own, at the start of the controls on the right.
   action?: ReactNode;
+  // Something shown above the controls in the same column, e.g. the TOP listings.
+  before?: ReactNode;
   children?: ReactNode;
 };
 
@@ -158,6 +160,7 @@ export default function ProductGrid({
   gridClassName = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
   filters,
   action,
+  before,
   children,
 }: ProductGridProps) {
   const [view, setView] = useState<View>("grid");
@@ -167,6 +170,7 @@ export default function ProductGrid({
 
   return (
     <section aria-label={label} className="min-w-0 flex-1">
+      {before}
       {/* Below wide screens the main button (e.g. "Качи обява") stands in the middle, between
           "Филтри" on the left and the order on the right; without the order, at the right end. On
           wide screens, with the filters at the side, it goes back beside the order. */}
@@ -189,9 +193,10 @@ export default function ProductGrid({
             </button>
           )}
           {/* The count has no room beside the buttons until the filters move to the side. */}
-          <p className={`items-center gap-2 text-sm font-medium whitespace-nowrap text-brand-ink ${filters ? "hidden lg:flex" : "flex"}`}>
+          {/* As big as the "ТОП обяви" heading above it (PromotedListings). */}
+          <p className={`items-center gap-2 text-base font-bold whitespace-nowrap text-brand-ink sm:text-lg ${filters ? "hidden lg:flex" : "flex"}`}>
             {countLabel}
-            <span className="min-w-7 rounded-full bg-brand-rose/10 px-2.5 py-0.5 text-center font-semibold text-brand-rose tabular-nums">
+            <span className="min-w-7 rounded-full bg-brand-rose/10 px-2.5 py-0.5 text-center text-sm font-semibold text-brand-rose tabular-nums">
               {count}
             </span>
           </p>

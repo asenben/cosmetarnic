@@ -122,6 +122,7 @@ function validate(data: FormData) {
     errors.price = "Въведи цена, по-голяма от 0, или отбележи „Безплатно“.";
   }
   if (text("brand").length < 2) errors.brand = "Въведи марката на продукта.";
+  else if (text("brand").length > 20) errors.brand = "Марката може да е до 20 знака.";
   if (data.getAll("categories").length === 0) errors.categories = "Избери поне една категория.";
   if (!text("condition")) errors.condition = "Избери състояние.";
 
@@ -522,7 +523,7 @@ export default function ListingForm({ listing, contact, missing }: ListingFormPr
                 name="brand"
                 defaultValue={listing?.brand}
                 aria-label="Марка"
-                maxLength={50}
+                maxLength={20}
                 placeholder="Dior"
                 aria-invalid={Boolean(errors.brand)}
                 className={specInput}

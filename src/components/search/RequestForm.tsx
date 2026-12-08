@@ -313,7 +313,7 @@ export default function RequestForm({ request, contact, missing, returnTo = "/pr
                 name="brand"
                 defaultValue={request?.brand}
                 aria-label="Марка"
-                maxLength={60}
+                maxLength={20}
                 placeholder="по желание"
                 className={specInput}
               />

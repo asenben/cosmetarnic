@@ -111,7 +111,8 @@ async function readListing(input: Record<string, unknown>) {
   if (title.length < 3 || title.length > 120) errors.title = "Заглавието трябва да е поне 3 знака.";
   if (!free && !(price > 0 && price <= PRICE_MAX)) errors.price = "Въведи цена, по-голяма от 0, или отбележи „Безплатно“.";
   if (sale !== null && !(sale > 0 && sale < price)) errors.sale_price = "Намалената цена трябва да е по-ниска от цената.";
-  if (brand.length < 2 || brand.length > 60) errors.brand = "Въведи марката на продукта.";
+  if (brand.length < 2) errors.brand = "Въведи марката на продукта.";
+  else if (brand.length > 20) errors.brand = "Марката може да е до 20 знака.";
   if (chosen.length === 0) errors.categories = "Избери поне една категория.";
   if (!CONDITIONS.some((value) => value === condition)) errors.condition = "Избери състояние.";
   if (images.length > MAX_LISTING_PHOTOS || images.some((file) => !LISTING_IMAGE_PATTERN.test(file))) {

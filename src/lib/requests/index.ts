@@ -77,7 +77,7 @@ async function readRequest(input: Record<string, unknown>) {
   const errors: FieldErrors = {};
 
   const title = text("title");
-  const brand = text("brand").slice(0, 60);
+  const brand = text("brand").slice(0, 20);
   const condition = text("condition");
   const html = text("description");
   const description = html.length <= DESCRIPTION_MAX_HTML ? sanitizeDescription(html) : "";

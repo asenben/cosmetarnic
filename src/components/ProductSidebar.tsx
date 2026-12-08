@@ -88,11 +88,12 @@ export default function ProductSidebar({ product }: { product: ProductDetails })
               key={label}
               className="flex items-center justify-between gap-4 border-b border-black/5 py-3 text-sm"
             >
-              <dt className="flex items-center gap-2.5 text-brand-ink/60">
+              <dt className="flex shrink-0 items-center gap-2.5 text-brand-ink/60">
                 <Icon className="size-4 text-brand-rose" aria-hidden />
                 {label}
               </dt>
-              <dd className="text-right font-semibold whitespace-nowrap text-brand-ink">{value}</dd>
+              {/* A long value goes onto more lines instead of running out of the card. */}
+              <dd className="min-w-0 text-right font-semibold wrap-break-word text-brand-ink">{value}</dd>
             </div>
           ))}
           {/* Each way of handing over with its own mark: a map pin for meeting in person, a parcel

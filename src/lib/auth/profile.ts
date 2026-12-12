@@ -18,7 +18,7 @@ import {
   type ProfileLinks,
 } from "@/lib/auth/profileLinks";
 import { readDeliveries, type Delivery } from "@/lib/listings/delivery";
-import { getCities } from "@/lib/options";
+import { cityName, recordCity } from "@/lib/options";
 import { sql } from "@/lib/db";
 
 export const BIO_MAX = 500;
@@ -31,7 +31,7 @@ export type ProfileDetails = {
   email: string;
   full_name: string;
   phone: string;
-  // One of the towns offered in the settings, or "" when none is chosen.
+  // The town the user typed, as the site's list of towns writes it, or "" when none is set.
   city: string;
   // The ways the user hands over what they sell, shown on all of their listings.
   delivery: Delivery[];
@@ -106,15 +106,14 @@ export async function updateProfile(userId: string, input: Record<string, unknow
   const phone: { value: string; error?: string } = stored?.phone ? { value: stored.phone } : checkPhone(input.phone);
   // Line breaks are kept; only the space around the whole text is dropped.
   const bio = text(input.bio).trim();
-  const city = text(input.city).trim();
+  const typedCity = checkCity(input.city);
 
   const errors: ProfileErrors = {};
   if (username.error) errors.username = username.error;
   if (fullName.error) errors.full_name = fullName.error;
   if (phone.error) errors.phone = phone.error;
   if (bio.length > BIO_MAX) errors.bio = `Текстът трябва да е до ${BIO_MAX} знака.`;
-  const cityError = await checkCity(userId, city);
-  if (cityError) errors.city = cityError;
+  if ("message" in typedCity) errors.city = typedCity.message;
 
   // Only the links that were filled in are stored.
   const typedLinks = typeof input.links === "object" && input.links !== null ? (input.links as Record<string, unknown>) : {};
@@ -140,6 +139,9 @@ export async function updateProfile(userId: string, input: Record<string, unknow
     if (used) return { ok: false, errors: { phone: PHONE_TAKEN } };
   }
 
+  // Only once everything else is in order, so a form that is turned back adds no town.
+  const city = "name" in typedCity && typedCity.name ? await recordCity(typedCity.name) : "";
+
   try {
     await sql`
       update users
@@ -156,13 +158,11 @@ export async function updateProfile(userId: string, input: Record<string, unknow
   return { ok: true, profile: await getProfile(userId) };
 }
 
-// A town on the site's list, or the one the profile already has, which may have left the list.
-// Answers what is wrong, if anything; an empty town is fine.
-async function checkCity(userId: string, city: string) {
-  if (!city) return undefined;
-  const [current] = await sql`select city from users where id = ${userId}`;
-  const offered = (await getCities()).map(({ name }) => name);
-  return city !== current?.city && !offered.includes(city) ? "Избери град от списъка." : undefined;
+// The town the user typed, made tidy (see cityName), or what is wrong with it. An empty town is
+// fine: it is optional. Any town may be typed; a new one joins the site's list once the profile is
+// saved (see recordCity).
+export function checkCity(input: unknown): { name: string } | { message: string } {
+  return text(input).trim() ? cityName(input) : { name: "" };
 }
 
 export type UpdateContactResult = { ok: true } | { ok: false; errors: ProfileErrors };
@@ -175,13 +175,12 @@ export async function updateContact(userId: string, input: Record<string, unknow
   const [stored] = await sql`select phone from users where id = ${userId}`;
   const typedPhone = text(input.phone).trim();
   const phone = stored?.phone ? { value: stored.phone as string } : typedPhone ? checkPhone(typedPhone) : { value: "" };
-  const city = text(input.city).trim();
+  const typedCity = checkCity(input.city);
   const delivery = readDeliveries(input.delivery);
 
   const errors: ProfileErrors = {};
   if ("error" in phone && phone.error) errors.phone = phone.error;
-  const cityError = await checkCity(userId, city);
-  if (cityError) errors.city = cityError;
+  if ("message" in typedCity) errors.city = typedCity.message;
   if (delivery.length === 0) errors.delivery = "Избери поне един начин на изпращане.";
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
@@ -191,6 +190,9 @@ export async function updateContact(userId: string, input: Record<string, unknow
       where regexp_replace(phone, '^([+]|00)359', '0') = ${samePhone(phone.value)} and id <> ${userId} limit 1`;
     if (used) return { ok: false, errors: { phone: PHONE_TAKEN } };
   }
+
+  // Only once everything else is in order, so a form that is turned back adds no town.
+  const city = "name" in typedCity && typedCity.name ? await recordCity(typedCity.name) : "";
 
   await sql`
     update users

@@ -14,7 +14,8 @@ const card = "rounded-2xl border border-black/5 bg-white p-5 sm:p-6";
 
 // What the search filters are made of, for the administrator to edit: the categories, the range
 // of the price slider and the towns. A change shows at once in the filters of "Продавалник" and
-// "Търся" and in the forms for a listing and for a post.
+// "Търся" and in the forms for a listing and for a post. The towns fill themselves from what the
+// sellers type in their profiles (see recordCity in src/lib/options).
 export default async function AdminCategories() {
   if (!(await getAdmin())) notFound();
   const [categories, priceRange, cities] = await Promise.all([getCategoryUsage(), getPriceRange(), getCities()]);
@@ -47,8 +48,9 @@ export default async function AdminCategories() {
       <section className={card}>
         <h2 className="text-xl font-bold text-brand-ink">Градове</h2>
         <p className="mt-1 text-sm text-brand-ink/60">
-          Градовете, които се предлагат във филтъра и във формите ({cities.length}). Обявите, вече качени в даден
-          град, запазват името, с което са записани.
+          Градовете, които се предлагат във филтъра ({cities.length}). Продавачите сами пишат града си в профила, и
+          всеки нов град се добавя тук автоматично, без повторения. Можеш да поправиш изписването на град, и то се
+          променя и в профилите и обявите с него.
         </p>
         <CityManager cities={cities} />
       </section>

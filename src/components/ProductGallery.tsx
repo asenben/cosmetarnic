@@ -358,7 +358,6 @@ export default function ProductGallery({ images, alt, badge }: ProductGalleryPro
           >
             <X className="size-5" aria-hidden />
           </button>
-
         </dialog>
       )}
     </div>

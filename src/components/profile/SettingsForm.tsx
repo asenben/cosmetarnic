@@ -16,7 +16,7 @@ import {
   User,
   type LucideIcon,
 } from "lucide-react";
-import Select from "@/components/Select";
+import Combobox from "@/components/Combobox";
 import { useAuth } from "@/components/auth/AuthProvider";
 import AvatarUpload from "@/components/profile/AvatarUpload";
 import LinkMark from "@/components/profile/LinkMark";
@@ -113,11 +113,8 @@ export default function SettingsForm({ profile, sessions }: SettingsFormProps) {
   const router = useRouter();
   const { updateUser } = useAuth();
   const bioId = useId();
-  // The town the profile already has stays on offer even if it has left the site's list since.
-  const cityOptions = [...new Set([...useCities(), ...(profile.city ? [profile.city] : [])])].map((city) => ({
-    value: city,
-    label: city,
-  }));
+  // The towns already on the site, suggested while the user types their own.
+  const cities = useCities();
   const [tab, setTab] = useState<TabId>("profile");
   const [bioLength, setBioLength] = useState(profile.bio.length);
   const [errors, setErrors] = useState<ProfileErrors>({});
@@ -269,15 +266,18 @@ export default function SettingsForm({ profile, sessions }: SettingsFormProps) {
                   <MapPin className="size-4 text-brand-ink/70" aria-hidden />
                   Град
                 </p>
-                <div className="mt-1.5">
-                  <Select
+                {/* Any town can be typed; the ones already on the site are suggested. A new one
+                    joins the site's list, and its filters, once saved. */}
+                <div className="relative mt-1.5" onChange={touched("city")}>
+                  <Combobox
                     name="city"
                     label="Град"
-                    options={cityOptions}
+                    options={cities}
                     defaultValue={profile.city}
-                    onChange={touched("city")}
+                    maxLength={40}
+                    placeholder="Напиши своя град"
                     invalid={Boolean(errors.city)}
-                    className="h-11 w-full"
+                    className={`${control} h-11 px-3.5`}
                   />
                 </div>
                 {errors.city && (

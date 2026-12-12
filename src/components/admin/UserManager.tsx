@@ -123,8 +123,8 @@ export default function UserManager({ user, own }: UserManagerProps) {
           <input name="phone" type="tel" defaultValue={user.phone} maxLength={20} aria-invalid={Boolean(errors.phone)} className={field} />
         </label>
         <label className="block">
-          {label("Град")}
-          <input name="city" defaultValue={user.city} maxLength={60} className={field} />
+          {label("Град", errors.city)}
+          <input name="city" defaultValue={user.city} maxLength={40} aria-invalid={Boolean(errors.city)} className={field} />
         </label>
         <label className="block sm:col-span-2">
           {label("За мен", errors.bio)}

@@ -335,6 +335,30 @@ export const schema = [
   // until then, so each is said once (see src/lib/promotions/notify.ts).
   `alter table promotions add column if not exists ending_notified_at timestamptz`,
   `alter table promotions add column if not exists ended_notified_at timestamptz`,
+  // Towns are typed by the sellers now, and each new one joins the list by itself (see recordCity
+  // in src/lib/options). The towns profiles, listings and posts already name join it too, one
+  // entry per town however its case or spacing was typed; the spelling met first alphabetically
+  // is kept. Nothing already on the list is changed.
+  `insert into cities (name, position)
+   select name, (select coalesce(max(position), 0) from cities) + row_number() over (order by name)
+   from (
+     select distinct on (lower(name)) name from (
+       select regexp_replace(trim(city), '\\s+', ' ', 'g') as name
+       from (select city from users union all select city from listings union all select city from requests) used
+       where city is not null
+     ) typed
+     where length(name) >= 2
+     order by lower(name), name
+   ) found
+   where not exists (select 1 from cities c where lower(c.name) = lower(found.name))`,
+  // Profiles, listings and posts write their town the way the list does, so the town filter, which
+  // matches the exact name, finds them all.
+  `update users u set city = c.name from cities c
+   where lower(regexp_replace(trim(u.city), '\\s+', ' ', 'g')) = lower(c.name) and u.city <> c.name`,
+  `update listings l set city = c.name from cities c
+   where lower(regexp_replace(trim(l.city), '\\s+', ' ', 'g')) = lower(c.name) and l.city <> c.name`,
+  `update requests r set city = c.name from cities c
+   where lower(regexp_replace(trim(r.city), '\\s+', ' ', 'g')) = lower(c.name) and r.city <> c.name`,
   // What the site tells a user about their own things, e.g. that a TOP listing was paid for or is
   // ending; listed in "Известия" on the profile. `href` is where the notice leads, if anywhere.
   // `read_at` is empty until the user opens "Известия" after it came (see src/lib/notifications).

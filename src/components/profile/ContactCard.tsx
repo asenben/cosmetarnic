@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { CircleCheck, MapPin, Phone, Save, Truck } from "lucide-react";
-import Select from "@/components/Select";
+import Combobox from "@/components/Combobox";
 import { useCities } from "@/components/SiteOptionsProvider";
 import type { ProfileDetails, ProfileErrors } from "@/lib/auth/profile";
 import { DELIVERY_OPTIONS } from "@/lib/listings/delivery";
@@ -70,11 +70,8 @@ function Row({ icon: Icon, label, visibility, children }: RowProps) {
 // in the listing form; a change here reaches all the user's listings at once.
 export default function ContactCard({ profile }: { profile: ProfileDetails }) {
   const router = useRouter();
-  // The town the profile already has stays on offer even if it has left the site's list since.
-  const cityOptions = [...new Set([...useCities(), ...(profile.city ? [profile.city] : [])])].map((city) => ({
-    value: city,
-    label: city,
-  }));
+  // The towns already on the site, suggested while the seller types their own.
+  const cities = useCities();
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [formError, setFormError] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -154,15 +151,20 @@ export default function ContactCard({ profile }: { profile: ProfileDetails }) {
             label="Град"
             visibility={{ name: "show_city", checked: profile.show_city }}
           >
-            <Select
-              name="city"
-              label="Град"
-              options={cityOptions}
-              defaultValue={profile.city}
-              onChange={touched}
-              invalid={Boolean(errors.city)}
-              className="h-11 w-full"
-            />
+            {/* Any town can be typed; the ones already on the site are suggested. A new one joins
+                the site's list, and its filters, once saved. */}
+            <div className="relative">
+              <Combobox
+                name="city"
+                label="Град"
+                options={cities}
+                defaultValue={profile.city}
+                maxLength={40}
+                placeholder="Напиши своя град"
+                invalid={Boolean(errors.city)}
+                className={`${control} h-11 px-3.5`}
+              />
+            </div>
             <FieldError message={errors.city} />
           </Row>
         </div>

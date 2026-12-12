@@ -8,10 +8,11 @@ import {
   text,
 } from "@/lib/auth/accountFields";
 import { avatarKey } from "@/lib/auth/avatar";
-import { BIO_MAX, syncContact } from "@/lib/auth/profile";
+import { BIO_MAX, checkCity, syncContact } from "@/lib/auth/profile";
 import { getCurrentUser } from "@/lib/auth/session";
 import { sql } from "@/lib/db";
 import { listingImageKey } from "@/lib/listings/images";
+import { recordCity } from "@/lib/options";
 import { deleteImage } from "@/lib/storage/deleteImage";
 
 // The signed-in user when they are an administrator, otherwise null. Every admin page and every
@@ -158,12 +159,13 @@ export async function updateUser(id: string, input: Record<string, unknown>): Pr
   const fullName = text(input.full_name).trim().replace(/\s+/g, " ").slice(0, 80);
   const typedPhone = text(input.phone).trim();
   const phone = typedPhone ? checkPhone(typedPhone) : { value: "" };
-  const city = text(input.city).trim().slice(0, 60);
+  const typedCity = checkCity(input.city);
   const bio = text(input.bio).trim();
 
   const errors: FieldErrors = {};
   if (username.error) errors.username = username.error;
   if ("error" in phone && phone.error) errors.phone = phone.error;
+  if ("message" in typedCity) errors.city = typedCity.message;
   if (bio.length > BIO_MAX) errors.bio = `Текстът трябва да е до ${BIO_MAX} знака.`;
   if (Object.keys(errors).length > 0) return { ok: false, message: "Провери отбелязаните полета.", errors };
 
@@ -173,6 +175,9 @@ export async function updateUser(id: string, input: Record<string, unknown>): Pr
       where regexp_replace(phone, '^([+]|00)359', '0') = ${samePhone(phone.value)} and id <> ${id} limit 1`;
     if (used) return { ok: false, message: "Провери отбелязаните полета.", errors: { phone: PHONE_TAKEN } };
   }
+
+  // A town typed here joins the site's list too, as one a seller types does (see recordCity).
+  const city = "name" in typedCity && typedCity.name ? await recordCity(typedCity.name) : "";
 
   try {
     const changed = await sql`

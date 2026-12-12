@@ -69,7 +69,7 @@ export default function ProductGallery({ images, alt, badge }: ProductGalleryPro
       {/* With several pictures there is no frame: they stand freely on the page. A single picture,
           or none, keeps the tinted frame it fills. */}
       <div
-        className={`relative aspect-4/3 w-full sm:aspect-video${
+        className={`relative aspect-4/3 w-full sm:aspect-video ${
           images.length > 1 ? "overflow-x-clip" : "overflow-hidden rounded-xl bg-brand-pale"
         }`}
       >

@@ -22,9 +22,8 @@ const controlButton =
 export default function ProductGallery({ images, alt, badge }: ProductGalleryProps) {
   const [selected, setSelected] = useState(0);
   const lightboxRef = useRef<HTMLDialogElement>(null);
-  // Width divided by height of each image that has loaded in the lightbox.
-  const [ratios, setRatios] = useState<Record<string, number>>({});
-  const ratio = ratios[images[selected]];
+  // The lightbox's picture, for finding the spot a click enlarges it around.
+  const pictureRef = useRef<HTMLImageElement>(null);
 
   // The spot the lightbox's picture is enlarged around, in percent of its size; null while it is
   // shown whole. Turning to another picture or closing the lightbox shows it whole again.
@@ -35,13 +34,18 @@ export default function ProductGallery({ images, alt, badge }: ProductGalleryPro
     lightboxRef.current?.showModal();
     setLightboxOpen(true);
   };
-  // Remembers a picture's proportions once it has loaded, so the lightbox's frame fits it at once.
-  const rememberRatio = (src: string, { naturalWidth, naturalHeight }: HTMLImageElement) => {
-    if (naturalHeight > 0) setRatios((known) => ({ ...known, [src]: naturalWidth / naturalHeight }));
-  };
+  // The pointer's spot on the picture, in percent of its size. Measured on the picture as it is
+  // laid out, not as it is drawn enlarged, so the spot stays put while the pointer moves.
   const zoomAt = (event: MouseEvent<HTMLElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return { x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 };
+    const picture = pictureRef.current;
+    const area = picture?.parentElement;
+    if (!picture || !area) return null;
+    const box = area.getBoundingClientRect();
+    const within = (value: number) => Math.min(100, Math.max(0, value));
+    return {
+      x: within(((event.clientX - box.left - picture.offsetLeft) / picture.offsetWidth) * 100),
+      y: within(((event.clientY - box.top - picture.offsetTop) / picture.offsetHeight) * 100),
+    };
   };
 
   const step = (offset: number) => {
@@ -65,7 +69,7 @@ export default function ProductGallery({ images, alt, badge }: ProductGalleryPro
       {/* With several pictures there is no frame: they stand freely on the page. A single picture,
           or none, keeps the tinted frame it fills. */}
       <div
-        className={`relative aspect-4/3 w-full sm:aspect-16/9 ${
+        className={`relative aspect-4/3 w-full sm:aspect-video${
           images.length > 1 ? "overflow-x-clip" : "overflow-hidden rounded-xl bg-brand-pale"
         }`}
       >
@@ -260,63 +264,55 @@ export default function ProductGallery({ images, alt, badge }: ProductGalleryPro
                 const distance = event.changedTouches[0].clientX - start;
                 if (Math.abs(distance) > 50) step(distance < 0 ? 1 : -1);
               }}
-              className="flex min-h-0 flex-1 items-center justify-center [container-type:size]"
+              // The picture sits in the middle and shrinks to fit, keeping its shape, so the rounded
+              // corners follow the picture itself. Enlarged, it fills this area and no more.
+              className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl"
             >
-              {/* Once the image's proportions are known the frame shrinks to fit it, so the rounded
-                  corners follow the picture instead of the whole screen. */}
-              <div
-                className="relative overflow-hidden rounded-2xl"
-                style={
-                  ratio
-                    ? { aspectRatio: ratio, width: `min(100cqw, 100cqh * ${ratio})` }
-                    : { width: "100%", height: "100%" }
-                }
-              >
-                {/* A click enlarges the picture around the spot clicked, and the enlarged part then
-                    follows the pointer; another click shows it whole again. */}
-                <div
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    // Only with a mouse: on a touch screen the picture is enlarged with two fingers,
-                    // and both at once would ask the phone for more memory than it has.
-                    if (!window.matchMedia("(pointer: fine)").matches) return;
-                    setZoom(zoom ? null : zoomAt(event));
-                  }}
-                  onMouseMove={(event) => {
-                    if (zoom) setZoom(zoomAt(event));
-                  }}
-                  className={`absolute inset-0 ${zoom ? "pointer-fine:cursor-zoom-out" : "pointer-fine:cursor-zoom-in"}`}
-                >
-                  <Image
-                    src={images[selected]}
-                    alt={alt}
-                    fill
-                    sizes="100vw"
-                    style={zoom ? { transform: "scale(2.5)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
-                    className="object-contain transition-transform duration-200 ease-out motion-reduce:transition-none"
-                    onLoad={({ currentTarget }) => rememberRatio(images[selected], currentTarget)}
-                  />
-                </div>
+              {/* A click enlarges the picture around the spot clicked, and the enlarged part then
+                  follows the pointer; another click shows it whole again. */}
+              <Image
+                ref={pictureRef}
+                src={images[selected]}
+                alt={alt}
+                // Only the shape the picture has before it loads; it is drawn at its own size,
+                // made smaller to fit the screen.
+                width={1600}
+                height={1600}
+                sizes="100vw"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  // Only with a mouse: on a touch screen the picture is enlarged with two fingers,
+                  // and both at once would ask the phone for more memory than it has.
+                  if (!window.matchMedia("(pointer: fine)").matches) return;
+                  setZoom(zoom ? null : zoomAt(event));
+                }}
+                onMouseMove={(event) => {
+                  if (zoom) setZoom(zoomAt(event));
+                }}
+                style={zoom ? { transform: "scale(2.5)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
+                className={`h-auto max-h-full w-auto max-w-full rounded-2xl transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                  zoom ? "pointer-fine:cursor-zoom-out" : "pointer-fine:cursor-zoom-in"
+                }`}
+              />
 
-                {/* The pictures before and after the shown one, loaded unseen in the same size while
-                    the lightbox is open, so turning to them shows them at once instead of waiting. */}
-                {lightboxOpen &&
-                  [...new Set([-1, 1].map((offset) => images[(selected + offset + images.length) % images.length]))]
-                    .filter((src) => src !== images[selected])
-                    .map((src) => (
-                      <Image
-                        key={src}
-                        src={src}
-                        alt=""
-                        aria-hidden
-                        fill
-                        sizes="100vw"
-                        loading="eager"
-                        className="invisible"
-                        onLoad={({ currentTarget }) => rememberRatio(src, currentTarget)}
-                      />
-                    ))}
-              </div>
+              {/* The pictures before and after the shown one, loaded unseen in the same size while
+                  the lightbox is open, so turning to them shows them at once instead of waiting. */}
+              {lightboxOpen &&
+                [...new Set([-1, 1].map((offset) => images[(selected + offset + images.length) % images.length]))]
+                  .filter((src) => src !== images[selected])
+                  .map((src) => (
+                    <Image
+                      key={src}
+                      src={src}
+                      alt=""
+                      aria-hidden
+                      width={1600}
+                      height={1600}
+                      sizes="100vw"
+                      loading="eager"
+                      className="hidden"
+                    />
+                  ))}
             </div>
 
             {/* Under the picture, apart from it: which one it is, and a small copy of every picture

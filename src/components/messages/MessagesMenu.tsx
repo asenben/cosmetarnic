@@ -146,7 +146,7 @@ export default function MessagesMenu({ className = "", ring = "ring-white" }: { 
                               conversation.unread > 0 ? "font-bold" : "font-semibold"
                             }`}
                           >
-                            {conversation.admin ? "Администратор" : conversation.username}
+                            {conversation.username}
                           </span>
                           <span className="shrink-0 text-[0.6875rem] text-brand-ink/50">{conversation.ago}</span>
                         </span>

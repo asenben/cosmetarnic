@@ -47,6 +47,11 @@ export default async function TermsPage() {
             Правилата са създадени в полза на честните потребители и за да поддържаме полезен и спокоен сайт.
           </p>
 
+          {/* Set apart from the lists, so it is not missed. */}
+          <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-medium text-amber-900">
+            ⚠️ Важно: Обявите се изтриват автоматично 30 дни след публикуването им.
+          </p>
+
           <h2 className={sectionTitle}>Права</h2>
           <ol className={list}>
             {rights.map((rule) => (

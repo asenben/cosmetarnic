@@ -32,12 +32,13 @@ export async function POST(request: Request) {
         { status: 402 },
       );
     }
-    const result = await createListing(user.id, body as Record<string, unknown>);
+    // A listing past the free ones is saved hidden, and shown to others only once its transfer is
+    // confirmed (see attachListing).
+    const result = await createListing(user.id, body as Record<string, unknown>, allowance.paid ? "awaiting_payment" : "active");
     if (!result.ok) {
       return Response.json({ message: "Провери отбелязаните полета.", errors: result.errors }, { status: 400 });
     }
-    // A listing past the free ones uses up one of those the seller paid for, and is written down
-    // with the transfer, so that it can be hidden if the money never comes.
+    // It uses up one of the listings the seller paid for, and is written down with the transfer.
     if (allowance.paid) await Promise.all([spendPaidListing(user.id), attachListing(user.id, result.id)]);
     return Response.json({ id: result.id }, { status: 201 });
   } catch (error) {

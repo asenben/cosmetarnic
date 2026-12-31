@@ -41,7 +41,8 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
         {allowance.allowed && paid === "1" && (
           <p role="status" className="mt-4 flex gap-3 rounded-xl bg-emerald-50 p-4 text-sm leading-5 text-emerald-700">
             <CircleCheck className="mt-0.5 size-5 shrink-0" aria-hidden />
-            Благодарим! Можеш да качиш обявата си веднага. Ще проверим превода, щом пристигне.
+            Благодарим! Попълни и запази обявата си сега. Тя ще стане видима в „Продавалник“, щом потвърдим превода –
+            ще те уведомим.
           </p>
         )}
         <ListingForm contact={contact} missing={missingForListing(contact)} />

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Eye, ShieldCheck } from "lucide-react";
+import { ChevronRight, Clock, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
 import ProductSidebar from "@/components/ProductSidebar";
 import ReportButton from "@/components/ReportButton";
@@ -14,7 +14,7 @@ import { getCategories, type Category } from "@/lib/categories";
 import type { ProductDetails } from "@/data/product";
 import { avatarUrl } from "@/lib/auth/avatar";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getListingTitle, postedAgo, viewerKey, viewListing, type Listing } from "@/lib/listings";
+import { getListingTitle, postedAgo, viewerKey, viewListing, type Listing, type ListingStatus } from "@/lib/listings";
 import { listingImageUrl } from "@/lib/listings/images";
 
 const monthAndYear = new Intl.DateTimeFormat("bg-BG", { month: "long", year: "numeric" });
@@ -50,6 +50,36 @@ function toProduct(listing: Listing, categories: Category[]): ProductDetails {
   };
 }
 
+function HiddenNotice({ status, own }: { status: ListingStatus; own: boolean }) {
+  const waiting = status === "awaiting_payment";
+  return (
+    <section
+      role="status"
+      className={`flex gap-3 rounded-2xl border p-4 text-sm leading-5 ${
+        waiting ? "border-amber-200 bg-amber-50 text-amber-900" : "border-zinc-200 bg-zinc-100 text-zinc-700"
+      }`}
+    >
+      {waiting ? (
+        <Clock className="mt-0.5 size-5 shrink-0" aria-hidden />
+      ) : (
+        <EyeOff className="mt-0.5 size-5 shrink-0" aria-hidden />
+      )}
+      <p>
+        <strong className="block font-semibold">
+          {waiting ? "Чака потвърждение на плащането" : "Скрита – плащането не е потвърдено"}
+        </strong>
+        {waiting
+          ? own
+            ? "Обявата е запазена, но още не се вижда от другите. Ще стане видима в „Продавалник“, щом потвърдим превода."
+            : "Видима е само за продавача, докато потвърдиш превода в „Плащания“."
+          : own
+            ? "Не открихме превода за тази обява, затова не се вижда от другите. Щом преводът пристигне, ще я покажем."
+            : "Преводът е отбелязан като неплатен в „Плащания“."}
+      </p>
+    </section>
+  );
+}
+
 export async function generateMetadata({ params }: PageProps<"/product/[id]">): Promise<Metadata> {
   const title = await getListingTitle((await params).id);
   return title ? { title } : {};
@@ -66,10 +96,14 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
     admin: user?.role === "admin",
   });
   if (!listing) notFound();
+  const own = user?.id === listing.userId;
+  // A listing that is not on sale, e.g. one waiting for its transfer to be confirmed, is there
+  // only for its seller and the administrator.
+  if (listing.status !== "active" && !own && user?.role !== "admin") notFound();
   const product = toProduct(listing, await getCategories());
-  // Only the seller is shown the promotion of their listing.
+  // Only the seller is shown the promotion of their listing, and only of one on sale.
   const [promotion, promoted] =
-    user?.id === listing.userId
+    own && listing.status === "active"
       ? await Promise.all([getPromotionSettings(), getListingPromotions([listing.id])])
       : [null, null];
 
@@ -131,9 +165,11 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           </div>
 
           <div className="order-2 min-w-0 space-y-5 lg:order-0">
+            {/* Why a listing is hidden, for the seller and the administrator, the only ones who see it. */}
+            {listing.status !== "active" && <HiddenNotice status={listing.status} own={own} />}
             {/* The buttons for editing and deleting the listing: for the seller, and for an
                 administrator on anybody's listing, with the way to the seller's profile. */}
-            {user?.id === listing.userId ? (
+            {own ? (
               <section className="rounded-2xl border border-black/5 bg-white p-5">
                 <h2 className="text-base font-bold text-brand-ink">Това е твоя обява</h2>
                 <ListingActions id={listing.id} afterDelete="/profile/listings" className="mt-3" />

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Package } from "lucide-react";
+import { Clock, EyeOff, Package } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import PromoteListing from "@/components/promotions/PromoteListing";
 import ListingActions from "@/components/sell/ListingActions";
@@ -34,6 +34,19 @@ export default async function ProfileListings() {
         <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {listings.map((listing) => (
             <div key={listing.id}>
+              {/* A listing others do not see says so, and why, above its card. */}
+              {listing.status === "awaiting_payment" && (
+                <p className="mb-2 flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800">
+                  <Clock className="size-3.5 shrink-0" aria-hidden />
+                  Чака потвърждение на плащането
+                </p>
+              )}
+              {listing.status === "archived" && (
+                <p className="mb-2 flex items-center gap-1.5 rounded-lg bg-zinc-100 px-2.5 py-1.5 text-xs font-semibold text-zinc-600">
+                  <EyeOff className="size-3.5 shrink-0" aria-hidden />
+                  Скрита – плащането не е потвърдено
+                </p>
+              )}
               <ProductCard
                 id={listing.id}
                 href={`/product/${listing.id}`}
@@ -47,13 +60,16 @@ export default async function ProfileListings() {
                 delivery={listing.delivery}
               />
               <ListingActions id={listing.id} className="mt-2" />
-              <PromoteListing
-                listingId={listing.id}
-                plans={promotion.plans}
-                enabled={promotion.enabled}
-                state={promotionState(promotions.get(listing.id))}
-                className="mt-2"
-              />
+              {/* Only a listing on sale can be made TOP. */}
+              {listing.status === "active" && (
+                <PromoteListing
+                  listingId={listing.id}
+                  plans={promotion.plans}
+                  enabled={promotion.enabled}
+                  state={promotionState(promotions.get(listing.id))}
+                  className="mt-2"
+                />
+              )}
             </div>
           ))}
         </div>

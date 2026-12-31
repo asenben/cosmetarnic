@@ -165,6 +165,8 @@ export async function getPromotedListings(): Promise<PromotedListing[]> {
     order by rank_at asc nulls last, promotion_id`;
   return rows.map((row) => ({
     id: row.id,
+    // Only listings on sale are in the strip (see the query above).
+    status: "active" as const,
     userId: row.user_id,
     number: Number(row.number),
     title: row.title,

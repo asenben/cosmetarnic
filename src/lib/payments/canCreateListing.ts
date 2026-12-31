@@ -87,7 +87,9 @@ export type ListingAllowance = {
 export async function canCreateListing(user: { id: string; role: string }): Promise<ListingAllowance> {
   const fee = await getListingFee();
   const [row] = await sql`
-    select (select count(*)::int from listings where user_id = u.id and status = 'active') as used, u.listing_credits
+    -- One waiting for its transfer to be confirmed counts too: it is the seller's all the same.
+    select (select count(*)::int from listings where user_id = u.id and status in ('active', 'awaiting_payment')) as used,
+           u.listing_credits
     from users u where u.id = ${user.id}`;
   const used = (row?.used as number | undefined) ?? 0;
   const credits = (row?.listing_credits as number | undefined) ?? 0;

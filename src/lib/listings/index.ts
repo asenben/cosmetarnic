@@ -15,8 +15,15 @@ const DESCRIPTION_MIN = 20;
 const DESCRIPTION_MAX_HTML = 20000;
 export const LISTING_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// 'active': on sale, seen by everybody. 'awaiting_payment': a listing past the free ones whose bank
+// transfer the administrator has not confirmed yet. 'archived': one whose transfer was not found.
+// Only an active listing is shown to others; the other two only to their seller and the administrator
+// (see src/lib/payments/bankTransfer.ts).
+export type ListingStatus = "active" | "awaiting_payment" | "archived";
+
 export type Listing = {
   id: string;
+  status: ListingStatus;
   // The id of the user who published it.
   userId: string;
   // Which listing this was in the order of publishing, starting from 1. Shown to people as its ID.
@@ -46,6 +53,7 @@ export type Listing = {
 
 const toListing = (row: Record<string, unknown>): Listing => ({
   id: row.id as string,
+  status: row.status as ListingStatus,
   userId: row.user_id as string,
   number: Number(row.number),
   title: row.title as string,
@@ -136,8 +144,13 @@ async function readListing(input: Record<string, unknown>) {
   };
 }
 
-// The phone, the town and the ways of handing over come from the seller's profile.
-export async function createListing(userId: string, input: Record<string, unknown>): Promise<SaveResult> {
+// The phone, the town and the ways of handing over come from the seller's profile. A listing past
+// the free ones starts as 'awaiting_payment', hidden until its transfer is confirmed.
+export async function createListing(
+  userId: string,
+  input: Record<string, unknown>,
+  status: ListingStatus = "active",
+): Promise<SaveResult> {
   const read = await readListing(input);
   if (!read.ok) return read;
   const v = { ...read.values, ...(await contactFor(userId)) };
@@ -146,10 +159,10 @@ export async function createListing(userId: string, input: Record<string, unknow
 
   const [row] = await sql`
     insert into listings (user_id, title, brand, category, categories, condition, price, old_price, color, delivery, phone,
-                          city, description, images)
+                          city, description, images, status)
     values (${userId}, ${v.title}, ${v.brand}, ${v.categories[0]}, ${v.categories}::text[], ${v.condition}, ${v.price},
             ${v.oldPrice}, ${v.color},
-            ${v.delivery}::text[], ${v.phone}, ${v.city}, ${v.description}, ${v.images}::text[])
+            ${v.delivery}::text[], ${v.phone}, ${v.city}, ${v.description}, ${v.images}::text[], ${status})
     returning id`;
   return { ok: true, id: row.id };
 }

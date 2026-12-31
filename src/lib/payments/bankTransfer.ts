@@ -4,9 +4,10 @@ import { getListingFee } from "@/lib/payments/canCreateListing";
 
 // Paying by bank transfer for a listing past the free ones, with no payment service in between.
 // The seller is shown the account, the amount and a code of their own to write in the transfer's
-// description. Once they say they have paid, they may publish the listing straight away. The
-// administrator then looks for the code among the transfers in the bank: the payment is confirmed
-// when it has come, and the listing is hidden again when it has not.
+// description. Once they say they have paid, they may fill in and publish the listing, but it stays
+// hidden from everybody else ('awaiting_payment') until the administrator has found the code among
+// the transfers in the bank and confirmed it; then it goes on sale. When the money has not come,
+// it stays hidden ('archived'). The seller is told either way (see notifySeller.ts).
 //
 // A transfer goes 'pending' (shown) → 'claimed' (the seller says it is paid) → 'paid' or 'unpaid'.
 
@@ -59,7 +60,7 @@ export async function openBankPayment(
 }
 
 // The seller says the transfer is made: it waits for the administrator, and the seller gets one
-// paid listing right away. Answers false when it is not theirs to claim, or another one of theirs
+// paid listing right away, to fill in; it is shown to others once the transfer is confirmed. Answers false when it is not theirs to claim, or another one of theirs
 // is still being checked.
 export async function claimBankPayment(userId: string, paymentId: string) {
   try {
@@ -80,20 +81,27 @@ export async function claimBankPayment(userId: string, paymentId: string) {
   }
 }
 
-// Writes down which listing a paid listing went to, so that it can be hidden if the transfer
-// never comes. Called when a listing past the free ones is published.
+// Writes down which transfer a paid listing was published with, and goes on with it from there:
+// the listing goes on sale at once when the transfer is already confirmed, or when there is none
+// (a paid listing the administrator added by hand); otherwise it waits hidden for the confirmation.
+// Called with a listing past the free ones, made as 'awaiting_payment', right after it is saved.
 export async function attachListing(userId: string, listingId: string) {
-  await sql`
+  const [payment] = await sql`
     update bank_payments set listing_id = ${listingId}
     where id = (
       select id from bank_payments
       where user_id = ${userId} and status in ('claimed', 'paid') and listing_id is null
       order by claimed_at limit 1
-    )`;
+    )
+    returning status`;
+  if (payment?.status !== "claimed") {
+    await sql`update listings set status = 'active' where id = ${listingId} and status = 'awaiting_payment'`;
+  }
 }
 
-// The administrator found the transfer in the bank. One marked as unpaid before, whose money came
-// late, gets back what was taken away: its listing is shown again, or the paid listing returned.
+// The administrator found the transfer in the bank: the listing it paid for goes on sale, also
+// one hidden because the transfer was marked unpaid before and the money came late. One marked
+// unpaid before the seller published anything gets its paid listing back.
 export async function confirmBankPayment(paymentId: string) {
   const [before] = await sql`
     update bank_payments b set status = 'paid', decided_at = now()
@@ -101,18 +109,19 @@ export async function confirmBankPayment(paymentId: string) {
     where b.id = old.id and old.status in ('claimed', 'unpaid')
     returning old.status as old_status, b.user_id, b.listing_id`;
   if (!before) return false;
-  if (before.old_status === "unpaid") {
-    if (before.listing_id) {
-      await sql`update listings set status = 'active' where id = ${before.listing_id} and status = 'archived'`;
-    } else if (before.user_id) {
-      await sql`update users set listing_credits = listing_credits + 1 where id = ${before.user_id}`;
-    }
+  if (before.listing_id) {
+    await sql`
+      update listings set status = 'active'
+      where id = ${before.listing_id} and status in ('awaiting_payment', 'archived')`;
+  } else if (before.old_status === "unpaid" && before.user_id) {
+    await sql`update users set listing_credits = listing_credits + 1 where id = ${before.user_id}`;
   }
   return true;
 }
 
-// The administrator did not find the transfer. The listing it paid for is hidden (archived), or,
-// when the seller has not published it yet, the paid listing is taken back.
+// The administrator did not find the transfer. The listing it paid for stays hidden (archived;
+// one published before the listings waited for the confirmation is hidden now), or, when the
+// seller has not published it yet, the paid listing is taken back.
 export async function rejectBankPayment(paymentId: string) {
   const [payment] = await sql`
     update bank_payments set status = 'unpaid', decided_at = now()
@@ -120,7 +129,9 @@ export async function rejectBankPayment(paymentId: string) {
     returning user_id, listing_id`;
   if (!payment) return false;
   if (payment.listing_id) {
-    await sql`update listings set status = 'archived' where id = ${payment.listing_id} and status = 'active'`;
+    await sql`
+      update listings set status = 'archived'
+      where id = ${payment.listing_id} and status in ('active', 'awaiting_payment')`;
   } else if (payment.user_id) {
     await sql`update users set listing_credits = greatest(0, listing_credits - 1) where id = ${payment.user_id}`;
   }

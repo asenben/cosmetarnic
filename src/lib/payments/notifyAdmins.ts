@@ -32,11 +32,11 @@ export async function notifyAdminsOfPayment({ kind, paymentId, origin }: Claimed
     kind === "top"
       ? `ТОП обява за ${payment.days} ${payment.days === 1 ? "ден" : "дни"} („${payment.listing_title}“)`
       : "платена обява над безплатните";
-  // What the seller already has: a paid listing can be published at once, a TOP listing waits.
+  // Neither is shown before the administrator confirms the transfer.
   const note =
     kind === "top"
       ? "Обявата ще излезе най-отгоре едва когато потвърдиш превода."
-      : "Продавачът вече може да качи обявата. Ако преводът не дойде, натисни „Не е платено“ и тя ще се скрие.";
+      : "Продавачът може да попълни обявата, но тя ще е видима за всички едва когато потвърдиш превода.";
   // Through the home page: someone signed in is sent on to the panel at once, anyone else signs
   // in first (see src/lib/auth/nextPath.ts).
   const section = kind === "top" ? "/admin/promotions" : "/admin/payments";
